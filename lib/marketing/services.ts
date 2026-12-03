@@ -1,6 +1,15 @@
-export const services = [
+export type Service = {
+  title: string;
+  description: string;
+  features: string[];
+  comingSoon?: boolean;
+} & (
+  | { mediaType: "image"; image: string; imageAlt: string }
+  | { mediaType: "luma"; lumaId: string }
+);
+
+export const services: Service[] = [
   {
-    category: "Aerial Media & Photography",
     title: "Aerial Photography & Videography",
     description:
       "High-quality drone photography and cinematic video capture for real estate, marketing, and commercial projects.",
@@ -11,9 +20,9 @@ export const services = [
     ],
     mediaType: "image",
     image: "/images/services/residential_lake.JPG",
+    imageAlt: "Aerial photo of a Central Florida neighborhood surrounding a lake",
   },
   {
-    category: "Inspection & Survey Services",
     title: "Structural Inspection & Monitoring",
     description:
       "Aerial inspection services for residential and commercial properties with high-resolution documentation.",
@@ -24,9 +33,9 @@ export const services = [
     ],
     mediaType: "image",
     image: "/images/services/topdown.JPG",
+    imageAlt: "Top-down drone view of a commercial building, its parking lot and neighboring structures with weathered metal roofs",
   },
   {
-    category: "3D Modeling & Mapping",
     title: "3D Site Modeling & Reconstruction",
     description:
       "Photogrammetry-based 3D models created from precision aerial imagery for planning and visualization.",
@@ -39,7 +48,6 @@ export const services = [
     lumaId: "a702722b-9570-473d-a819-96c8e4381b9d",
   },
   {
-    category: "Advanced & Emerging Services",
     title: "FPV Scouting & Specialized Capture",
     description:
       "Dynamic FPV drone capture for complex environments and high-detail inspections.",
@@ -50,10 +58,10 @@ export const services = [
     ],
     mediaType: "image",
     image: "/images/services/car_meet.JPG",
+    imageAlt: "Drone photo at dusk of a car meet in a drive-in restaurant parking lot",
   },
   {
-    category: "Advanced & Emerging Services",
-    title: "Agricultural & Thermal Imaging (Coming Soon)",
+    title: "Agricultural & Thermal Imaging",
     description:
       "Specialized imaging services for agricultural analysis and environmental monitoring (non-certified analysis use cases).",
     features: [
@@ -62,7 +70,9 @@ export const services = [
       "Livestock and water zone observation",
       "Thermal-style environmental monitoring (experimental use)",
     ],
+    comingSoon: true,
     mediaType: "image",
     image: "/images/services/agriculture.JPG",
+    imageAlt: "Aerial view of row-crop farm fields beside a line of hangars",
   },
 ];

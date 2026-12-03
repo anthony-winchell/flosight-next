@@ -7,9 +7,10 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-mono);
-  --font-heading: var(--font-mono);
+  --font-sans: var(--font-barlow), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-barlow-condensed), var(--font-barlow), ui-sans-serif, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --color-band: var(--band);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -55,6 +56,9 @@
   --card: #161b22;
   --card-foreground: #f5f5f5;
 
+  /* Slightly lighter than the background, for alternating page sections */
+  --band: #11161d;
+
   --popover: #161b22;
   --popover-foreground: #f5f5f5;
 
@@ -92,6 +96,9 @@
   --card: #161b22;
   --card-foreground: #f5f5f5;
 
+  /* Slightly lighter than the background, for alternating page sections */
+  --band: #11161d;
+
   --popover: #161b22;
   --popover-foreground: #f5f5f5;
 
@@ -123,6 +130,39 @@
   }
   html {
     @apply font-sans;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-heading);
+  }
+  /* A visible ring for keyboard users on every focusable element */
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: var(--thermal-orange);
+    color: var(--background);
+  }
+}
+
+/* Smooth scrolling for #links, but not for people who asked their OS for
+   less motion. */
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+/* Hero carousel progress bar: reveals the thermal gradient left to right. */
+@keyframes carousel-progress {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
   }
 }
 

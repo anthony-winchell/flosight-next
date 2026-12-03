@@ -1,12 +1,68 @@
+import type { Metadata } from "next";
+
 import Contact from "@/components/marketing/Contact";
+import Gallery from "@/components/marketing/Gallery";
 import Hero from "@/components/marketing/Hero";
 import { Services } from "@/components/marketing/Services";
-import Gallery from "@/components/marketing/Gallery";
+import TrustStrip from "@/components/marketing/TrustStrip";
+import { services } from "@/lib/marketing/services";
+import { SITE_DESCRIPTION, SITE_URL, business } from "@/lib/site";
+
+export const metadata: Metadata = {
+  // Tells search engines this URL is the one to index (not, e.g., the
+  // non-www version or a URL with tracking parameters).
+  alternates: { canonical: "/" },
+};
+
+// Structured data (JSON-LD): a machine-readable description of the business
+// that Google can use for local results and its knowledge panel.
+// https://developers.google.com/search/docs/appearance/structured-data/local-business
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "ProfessionalService",
+  "@id": `${SITE_URL}/#business`,
+  name: business.name,
+  legalName: business.legalName,
+  url: SITE_URL,
+  logo: `${SITE_URL}/images/updated-hero.png`,
+  image: `${SITE_URL}/images/gallery/construction.JPG`,
+  description: SITE_DESCRIPTION,
+  telephone: business.phoneE164,
+  email: business.email,
+  address: {
+    "@type": "PostalAddress",
+    addressLocality: business.locality,
+    addressRegion: business.region,
+    addressCountry: "US",
+  },
+  areaServed: { "@type": "AdministrativeArea", name: business.areaServed },
+  sameAs: Object.values(business.socials),
+  hasOfferCatalog: {
+    "@type": "OfferCatalog",
+    name: "Drone services",
+    itemListElement: services.map((service) => ({
+      "@type": "Offer",
+      itemOffered: {
+        "@type": "Service",
+        name: service.title,
+        description: service.description,
+      },
+    })),
+  },
+};
 
 export default function Home() {
   return (
     <>
+      <script
+        type="application/ld+json"
+        // Escaping "<" keeps any text in the data from closing the script tag.
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
+        }}
+      />
       <Hero />
+      <TrustStrip />
       <Services />
       <Gallery />
       <Contact />

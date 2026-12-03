@@ -1,99 +1,91 @@
-
-import { FacebookLogoIcon, InstagramLogoIcon, MailboxIcon, MapPinIcon, YoutubeLogoIcon } from "@phosphor-icons/react/dist/ssr";
+import Image from "next/image";
 import Link from "next/link";
+import {
+  FacebookLogoIcon,
+  InstagramLogoIcon,
+  YoutubeLogoIcon,
+} from "@phosphor-icons/react/dist/ssr";
+import { Mail, MapPin, Phone } from "lucide-react";
 
+import { business } from "@/lib/site";
+
+const socials = [
+  { href: business.socials.instagram, label: "Instagram", icon: InstagramLogoIcon },
+  { href: business.socials.youtube, label: "YouTube", icon: YoutubeLogoIcon },
+  { href: business.socials.facebook, label: "Facebook", icon: FacebookLogoIcon },
+];
 
 export default function Footer() {
   return (
-    <footer className="border-t border-border bg-background mt-24">
-      <div className="max-w-6xl mx-auto px-6 py-12">
-        <div className="grid md:grid-cols-3 gap-10">
-          {/* BRAND */}
+    <footer className="border-t border-border">
+      <div className="mx-auto max-w-6xl px-6 py-14">
+        <div className="grid gap-10 md:grid-cols-[2fr_1fr_1.5fr]">
           <div>
-            <h3 className="text-lg font-semibold">FloSight Droneworks</h3>
-            <p className="text-muted-foreground mt-3 text-sm leading-relaxed">
-              Aerial imaging, inspections, 3D modeling, and FPV capture services
-              across Central Florida.
+            <Image
+              src="/images/signature.png"
+              alt={business.name}
+              width={941}
+              height={194}
+              className="h-9 w-auto"
+            />
+            <p className="mt-4 max-w-sm text-sm leading-relaxed text-muted-foreground">
+              Aerial imaging, inspections, 3D modeling and FPV capture across{" "}
+              {business.areaServed}.
             </p>
           </div>
 
-          {/* QUICK LINKS */}
+          <nav aria-label="Footer">
+            <h2 className="text-base font-semibold">Navigation</h2>
+            <ul className="mt-4 space-y-2 text-sm text-muted-foreground">
+              <li><Link href="#home" className="hover:text-foreground">Home</Link></li>
+              <li><Link href="#services" className="hover:text-foreground">Services</Link></li>
+              <li><Link href="#gallery" className="hover:text-foreground">Gallery</Link></li>
+              <li><Link href="#contact" className="hover:text-foreground">Contact</Link></li>
+            </ul>
+          </nav>
+
           <div>
-            <h4 className="text-sm font-semibold mb-4">Navigation</h4>
-            <div className="flex flex-col gap-2 text-sm text-muted-foreground">
-              <Link
-                href="#services"
-                className="hover:text-foreground transition"
-              >
-                Services
-              </Link>
-              <Link
-                href="#gallery"
-                className="hover:text-foreground transition"
-              >
-                Gallery
-              </Link>
-              <Link
-                href="#contact"
-                className="hover:text-foreground transition"
-              >
-                Contact
-              </Link>
-              <Link href="#home" className="hover:text-foreground transition">
-                Home
-              </Link>
-            </div>
-          </div>
+            <h2 className="text-base font-semibold">Contact</h2>
+            <ul className="mt-4 space-y-3 text-sm text-muted-foreground">
+              <li>
+                <a href={business.phoneHref} className="flex items-center gap-2 hover:text-foreground">
+                  <Phone className="size-4 text-primary" aria-hidden="true" />
+                  {business.phoneDisplay}
+                </a>
+              </li>
+              <li>
+                <a href={`mailto:${business.email}`} className="flex items-center gap-2 hover:text-foreground">
+                  <Mail className="size-4 text-primary" aria-hidden="true" />
+                  {business.email}
+                </a>
+              </li>
+              <li className="flex items-center gap-2">
+                <MapPin className="size-4 text-primary" aria-hidden="true" />
+                {business.locality}, {business.region}
+              </li>
+            </ul>
 
-          {/* CONTACT / SOCIAL */}
-          <div>
-            <h4 className="text-sm font-semibold mb-4">Contact</h4>
-
-            <div className="flex flex-col gap-3 text-sm text-muted-foreground">
-              <div className="flex items-center gap-2">
-                <MailboxIcon size={16} />
-                <span>info@flosightdrones.com</span>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <MapPinIcon size={16} />
-                <span>Central Florida</span>
-              </div>
-            </div>
-
-            {/* SOCIAL ICONS */}
-            <div className="flex gap-4 mt-6">
-              <a
-                href="https://www.instagram.com/flosightdrones/"
-                target="_blank"
-                className="hover:text-primary transition"
-              >
-                <InstagramLogoIcon size={18} />
-              </a>
-
-              <a
-                href="https://www.youtube.com/@FloSightDrones"
-                target="_blank"
-                className="hover:text-primary transition"
-              >
-                <YoutubeLogoIcon size={18} />
-              </a>
-
-              <a
-                href="https://www.facebook.com/FLoSightDrones"
-                target="_blank"
-                className="hover:text-primary transition"
-              >
-                <FacebookLogoIcon size={18} />
-              </a>
-            </div>
+            <ul className="mt-6 flex gap-2">
+              {socials.map(({ href, label, icon: Icon }) => (
+                <li key={label}>
+                  <a
+                    href={href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`FloSight Drones on ${label}`}
+                    className="flex size-9 items-center justify-center rounded-full border border-border text-muted-foreground transition-colors hover:border-primary hover:text-foreground"
+                  >
+                    <Icon size={18} aria-hidden="true" />
+                  </a>
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
 
-        {/* BOTTOM BAR */}
-        <div className="mt-10 pt-6 border-t border-border flex flex-col md:flex-row justify-between gap-4 text-xs text-muted-foreground">
-          <p>© {new Date().getFullYear()} FloSight Droneworks LLC</p>
-          <p>FAA Part 107 Certified • Fully Insured</p>
+        <div className="mt-12 flex flex-col justify-between gap-2 border-t border-border pt-6 text-xs text-muted-foreground md:flex-row">
+          <p>© {new Date().getFullYear()} {business.legalName}</p>
+          <p>FAA Part 107 certified and fully insured</p>
         </div>
       </div>
     </footer>
