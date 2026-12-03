@@ -33,7 +33,12 @@ export function Services() {
                   />
                 </div>
               ) : (
-                <LumaEmbed id={service.lumaId} title={service.title} />
+                <LumaEmbed
+                  id={service.lumaId}
+                  title={service.title}
+                  poster={service.poster}
+                  posterAlt={service.posterAlt}
+                />
               )}
             </div>
 

@@ -5,7 +5,7 @@ export type Service = {
   comingSoon?: boolean;
 } & (
   | { mediaType: "image"; image: string; imageAlt: string }
-  | { mediaType: "luma"; lumaId: string }
+  | { mediaType: "luma"; lumaId: string; poster: string; posterAlt: string }
 );
 
 export const services: Service[] = [
@@ -46,6 +46,10 @@ export const services: Service[] = [
     ],
     mediaType: "luma",
     lumaId: "a702722b-9570-473d-a819-96c8e4381b9d",
+    // Luma's own thumbnail of the capture (from its og:image).
+    poster:
+      "https://cdn-luma.com/1961c4e1642c48f9e722a88ecd8e0e257f7c6082c600b5146dff484cfdefaa09/tree_3_thumb.jpg",
+    posterAlt: "Preview of a 3D model of storm damage: tree debris on and around a house roof",
   },
   {
     title: "FPV Scouting & Specialized Capture",
