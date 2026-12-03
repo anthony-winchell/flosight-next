@@ -5,11 +5,11 @@ import Gallery from "@/components/marketing/Gallery";
 
 export default function Home() {
   return (
-    <main>
+    <>
       <Hero />
       <Services />
       <Gallery />
       <Contact />
-    </main>
+    </>
   );
 }

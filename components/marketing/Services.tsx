@@ -1,6 +1,7 @@
 import { services } from "@/lib/marketing/services";
 import Section from "@/components/ui/Section";
 import Image from "next/image";
+import { LumaEmbed } from "@/components/marketing/LumaEmbed";
 
 export function Services() {
   return (
@@ -26,13 +27,7 @@ export function Services() {
                   />
                 </div>
               ) : (
-                <div className="relative aspect-video overflow-hidden rounded-2xl border border-border">
-                  <iframe
-                    src={`https://lumalabs.ai/embed/${service.lumaId}?mode=sparkles&showMenu=false`}
-                    className="absolute inset-0 h-full w-full"
-                    allowFullScreen
-                  />
-                </div>
+                <LumaEmbed id={service.lumaId!} title={service.title} />
               )}
 
               <div>

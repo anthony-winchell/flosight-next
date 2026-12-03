@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 
 import { api } from "@/lib/api";
-import { useAuthGuard } from "@/lib/useAuthGuard";
+import type { LeadStatus } from "@/lib/LeadStatus";
 
 import ContactCard from "@/components/admin/cards/ContactCard";
 import ProjectCard from "@/components/admin/cards/ProjectCard";
@@ -27,8 +27,6 @@ type Lead = {
 };
 
 export default function LeadDetailPage() {
-  useAuthGuard();
-
   const router = useRouter();
   const params = useParams();
 
@@ -116,7 +114,7 @@ export default function LeadDetailPage() {
 
       <DescriptionCard description={lead.projectDescription} />
 
-      <StatusCard status={lead.status} createdAt={lead.createdAt}>
+      <StatusCard createdAt={lead.createdAt}>
         <select
           value={lead.status}
           onChange={(e) => updateStatus(e.target.value as LeadStatus)}

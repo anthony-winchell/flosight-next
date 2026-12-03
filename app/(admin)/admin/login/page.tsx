@@ -1,8 +1,9 @@
-// app/(admin)/login/page.tsx
+// app/(admin)/admin/login/page.tsx
 "use client";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import axios from "axios";
 import { api } from "@/lib/api";
 
 export default function LoginPage() {
@@ -33,7 +34,7 @@ export default function LoginPage() {
 
       router.push("/admin/leads");
     } catch (err) {
-      setError("Invalid credentials");
+      setError(loginErrorMessage(err));
     } finally {
       setLoading(false);
     }
@@ -48,7 +49,8 @@ export default function LoginPage() {
         <form onSubmit={handleLogin} className="space-y-4">
           <input
             className="w-full p-3 rounded-md bg-background border border-border"
-            placeholder="Email"
+            placeholder="Username"
+            autoComplete="username"
             value={username}
             onChange={(e) => setUsername(e.target.value)}
           />
@@ -57,6 +59,7 @@ export default function LoginPage() {
             className="w-full p-3 rounded-md bg-background border border-border"
             placeholder="Password"
             type="password"
+            autoComplete="current-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
@@ -73,4 +76,23 @@ export default function LoginPage() {
       </div>
     </div>
   );
+}
+
+// Tells apart "wrong password" from "server is down" so the admin knows
+// whether to retype or to check the backend.
+function loginErrorMessage(err: unknown): string {
+  if (!axios.isAxiosError(err)) {
+    return "Something went wrong. Please try again.";
+  }
+
+  // No response at all: network error, CORS failure, or backend not running.
+  if (!err.response) {
+    return "Can't reach the server. Please try again later.";
+  }
+
+  if (err.response.status === 401 || err.response.status === 403) {
+    return "Invalid credentials";
+  }
+
+  return `Login failed (error ${err.response.status}). Please try again.`;
 }

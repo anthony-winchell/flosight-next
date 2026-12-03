@@ -6,7 +6,7 @@ import Image from "next/image";
 
 export default function Gallery() {
   return (
-    <section className="py-24">
+    <section className="py-24" id="gallery">
       <div className="max-w-6xl mx-auto px-6">
         {/* Header */}
         <div className="mb-14">

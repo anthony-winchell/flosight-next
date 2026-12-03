@@ -3,7 +3,7 @@ import Link from "next/link";
 
 export default function Hero() {
   return (
-    <section className="pt-28 pb-20">
+    <section className="pt-28 pb-20" id="home">
       <div className="max-w-6xl mx-auto px-6">
         {/* Logo */}
         <div className="flex justify-center mb-8">
