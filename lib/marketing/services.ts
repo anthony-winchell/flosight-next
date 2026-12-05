@@ -1,6 +1,9 @@
+// The services, in display order. Titles and descriptions also feed the
+// structured data (JSON-LD) in app/(marketing)/page.tsx.
 export type Service = {
   title: string;
   description: string;
+  goodFor: string; // who usually hires this, shown as "Good for ..."
   features: string[];
   comingSoon?: boolean;
 } & (
@@ -10,40 +13,44 @@ export type Service = {
 
 export const services: Service[] = [
   {
-    title: "Aerial Photography & Videography",
+    title: "Aerial photography and video",
     description:
-      "High-quality drone photography and cinematic video capture for real estate, marketing, and commercial projects.",
+      "Photos and video from above for listings, marketing and events, including property lines drawn on the photo so buyers can see exactly what's for sale.",
+    goodFor: "real estate agents, landowners and local businesses",
     features: [
-      "Real estate marketing packages (photos, flyovers, lot outlines)",
-      "Overhead imagery and timelapse video",
-      "Event and promotional content",
+      "Listing photos and flyover video",
+      "Property and lot lines drawn on the photo",
+      "Overhead shots and timelapse video",
+      "Event and promotional footage",
     ],
     mediaType: "image",
-    // Shows a "lot outline" deliverable, the first feature listed above.
+    // Shows a lot-line deliverable, the second feature listed above.
     image: "/images/photos/lakefront-property-boundary.jpg",
     imageAlt: "Aerial photo of a wooded lakefront parcel with its approximate property boundaries outlined in red",
   },
   {
-    title: "Structural Inspection & Monitoring",
+    title: "Roof and construction inspections",
     description:
-      "Aerial inspection services for residential and commercial properties with high-resolution documentation.",
+      "Detailed photos of roofs, buildings and job sites, taken from the air instead of from a ladder or lift.",
+    goodFor: "builders, contractors and property managers",
     features: [
-      "Roof and building inspections",
-      "Construction progress monitoring",
-      "Pre/post-event documentation (non-licensed assessment)",
+      "Roof and building condition photos",
+      "Construction progress photos over time",
+      "Before-and-after storm documentation (photos only, not a licensed assessment)",
     ],
     mediaType: "image",
     image: "/images/photos/commercial-roof-topdown.jpg",
     imageAlt: "Top-down drone view of a commercial building, its parking lot and neighboring structures with weathered metal roofs",
   },
   {
-    title: "3D Site Modeling & Reconstruction",
+    title: "3D site models",
     description:
-      "Photogrammetry-based 3D models created from precision aerial imagery for planning and visualization.",
+      "A 3D model of the property built from overlapping aerial photos. Turn it and zoom in from any angle, right in your browser.",
+    goodFor: "planners, builders and property owners",
     features: [
-      "3D navigable property models",
-      "Site change tracking over time",
-      "Planning and visualization tools",
+      "3D models you can explore online",
+      "Compare a site as it changes over time",
+      "Planning and visualization",
     ],
     mediaType: "luma",
     lumaId: "a702722b-9570-473d-a819-96c8e4381b9d",
@@ -53,27 +60,29 @@ export const services: Service[] = [
     posterAlt: "Preview of a 3D model of storm damage: tree debris on and around a house roof",
   },
   {
-    title: "FPV Scouting & Specialized Capture",
+    title: "FPV fly-throughs",
     description:
-      "Dynamic FPV drone capture for complex environments and high-detail inspections.",
+      "A small, agile FPV drone flies through buildings and tight spaces for footage a standard camera drone can't get.",
+    goodFor: "venues, builders and businesses that want a walkthrough video",
     features: [
-      "Fly-throughs of structures and job sites",
-      "GPS-denied or tight-space environments",
-      "Pre-incident site overviews",
+      "Fly-throughs of buildings and job sites",
+      "Tight spaces and areas without GPS signal",
+      "Site overviews for pre-incident planning",
     ],
     mediaType: "image",
     image: "/images/photos/car-meet-dusk.jpg",
     imageAlt: "Drone photo at dusk of a car meet in a drive-in restaurant parking lot",
   },
   {
-    title: "Agricultural & Thermal Imaging",
+    title: "Crop and field imaging",
     description:
-      "Specialized imaging services for agricultural analysis and environmental monitoring (non-certified analysis use cases).",
+      "Crop health maps and field imaging for farms and land managers. This is imaging, not certified agronomic analysis.",
+    goodFor: "farms and land managers",
     features: [
-      "NDVI / NDRE crop health analysis",
-      "Field mapping for irrigation and soil planning",
-      "Livestock and water zone observation",
-      "Thermal-style environmental monitoring (experimental use)",
+      "NDVI and NDRE crop health maps",
+      "Field maps for irrigation and soil planning",
+      "Livestock and water area checks",
+      "Thermal-style environmental monitoring (experimental)",
     ],
     comingSoon: true,
     mediaType: "image",
