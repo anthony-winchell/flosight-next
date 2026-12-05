@@ -39,3 +39,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Original photos with GPS/EXIF metadata. Never publish these; the site
+# uses the cleaned copies in public/images/photos/.
+/photo-originals/
