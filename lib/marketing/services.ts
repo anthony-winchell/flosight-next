@@ -19,8 +19,9 @@ export const services: Service[] = [
       "Event and promotional content",
     ],
     mediaType: "image",
-    image: "/images/services/residential_lake.JPG",
-    imageAlt: "Aerial photo of a Central Florida neighborhood surrounding a lake",
+    // Shows a "lot outline" deliverable, the first feature listed above.
+    image: "/images/photos/lakefront-property-boundary.jpg",
+    imageAlt: "Aerial photo of a wooded lakefront parcel with its approximate property boundaries outlined in red",
   },
   {
     title: "Structural Inspection & Monitoring",
@@ -32,7 +33,7 @@ export const services: Service[] = [
       "Pre/post-event documentation (non-licensed assessment)",
     ],
     mediaType: "image",
-    image: "/images/services/topdown.JPG",
+    image: "/images/photos/commercial-roof-topdown.jpg",
     imageAlt: "Top-down drone view of a commercial building, its parking lot and neighboring structures with weathered metal roofs",
   },
   {
@@ -61,7 +62,7 @@ export const services: Service[] = [
       "Pre-incident site overviews",
     ],
     mediaType: "image",
-    image: "/images/services/car_meet.JPG",
+    image: "/images/photos/car-meet-dusk.jpg",
     imageAlt: "Drone photo at dusk of a car meet in a drive-in restaurant parking lot",
   },
   {
@@ -76,7 +77,7 @@ export const services: Service[] = [
     ],
     comingSoon: true,
     mediaType: "image",
-    image: "/images/services/agriculture.JPG",
+    image: "/images/photos/farm-fields.jpg",
     imageAlt: "Aerial view of row-crop farm fields beside a line of hangars",
   },
 ];
