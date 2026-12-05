@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { useState } from "react";
 
 import Section from "@/components/ui/Section";
 import {
@@ -10,25 +11,68 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { gallery } from "@/lib/marketing/gallery";
+import { cn } from "@/lib/utils";
+
+const ALL = "All";
+
+// The filter buttons come from the data: add a photo with a new category in
+// lib/marketing/gallery.ts and a button for it appears.
+const categories = [ALL, ...new Set(gallery.map((item) => item.category))];
 
 export default function Gallery() {
+  const [filter, setFilter] = useState(ALL);
+
+  const shown =
+    filter === ALL ? gallery : gallery.filter((item) => item.category === filter);
+
   return (
     <Section
-      id="gallery"
-      title="Gallery"
-      intro="Recent aerial work across Central Florida: real estate, construction and mapping projects."
+      id="work"
+      title="Recent work"
+      intro="Photos from recent jobs. Select one to see it full size."
     >
+      {/* aria-pressed tells screen readers each button is an on/off toggle
+          and which one is on. */}
+      <div role="group" aria-label="Filter photos" className="mb-8 flex flex-wrap gap-2">
+        {categories.map((category) => {
+          const count =
+            category === ALL
+              ? gallery.length
+              : gallery.filter((item) => item.category === category).length;
+          const active = filter === category;
+          return (
+            <button
+              key={category}
+              type="button"
+              aria-pressed={active}
+              onClick={() => setFilter(category)}
+              className={cn(
+                "rounded-full border px-4 py-1.5 text-sm transition-colors",
+                active
+                  ? "border-foreground bg-foreground text-background"
+                  : "border-input text-muted-foreground hover:border-foreground/60 hover:text-foreground",
+              )}
+            >
+              {category}
+              <span className={cn("ml-2 tabular-nums", active ? "text-background/60" : "text-muted-foreground/70")}>
+                {count}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
       {/* CSS columns give a masonry layout. Each item needs
           break-inside-avoid so it isn't split across two columns. */}
       <div className="columns-1 gap-4 sm:columns-2 lg:columns-3">
-        {gallery.map((item) => (
+        {shown.map((item) => (
           <Dialog key={item.image}>
             {/* A <button> (not a <div>) so keyboard users can tab to each
                 photo and open it with Enter. */}
             <DialogTrigger asChild>
               <button
                 type="button"
-                className="group relative mb-4 block w-full cursor-zoom-in break-inside-avoid overflow-hidden rounded-xl text-left"
+                className="group relative mb-4 block w-full cursor-zoom-in break-inside-avoid overflow-hidden rounded-lg text-left"
               >
                 <Image
                   src={item.image}
@@ -61,7 +105,7 @@ export default function Gallery() {
                 width={1400}
                 height={1050}
                 sizes="(min-width: 1024px) 1024px, 100vw"
-                className="h-auto w-full rounded-lg"
+                className="h-auto w-full rounded-md"
               />
               <DialogTitle className="px-2 pb-1 font-sans text-sm font-normal text-muted-foreground">
                 {item.title}
