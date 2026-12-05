@@ -36,8 +36,26 @@ export const gallery: GalleryItem[] = [
     alt: "Top-down drone photo of a wooded lot beside a road, with an approximate lot line drawn in red",
   },
   {
+    title: "Community building, finished",
+    category: "Construction",
+    image: "/images/photos/community-building-finished.jpg",
+    alt: "Aerial view of a newly finished community building with orange and gray panels, beside tennis courts and a tree-lined street",
+  },
+  {
+    title: "Community building roofline",
+    category: "Construction",
+    image: "/images/photos/community-building-roofline.jpg",
+    alt: "Close aerial view of the finished community building's white roofs, rooftop units and orange-paneled walls",
+  },
+  {
+    title: "Community building, mid-build",
+    category: "Construction",
+    image: "/images/photos/community-building-framing.jpg",
+    alt: "Aerial view of the community building under construction, with steel framing, a lift and materials on site",
+  },
+  {
     title: "Home construction progress",
-    category: "Inspection",
+    category: "Construction",
     image: "/images/photos/home-construction.jpg",
     alt: "Aerial view of a new home community under construction, with framed houses and poured slabs",
   },
