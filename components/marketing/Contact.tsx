@@ -3,18 +3,13 @@
 import { useState, type ReactNode } from "react";
 import { useForm, type FieldError } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CheckIcon, Mail, Phone, XIcon } from "lucide-react";
+import { CheckIcon, Mail, MapPin, Phone, XIcon } from "lucide-react";
 
 import Section from "@/components/ui/Section";
 import { api } from "@/lib/api";
 import { business } from "@/lib/site";
+import { cn } from "@/lib/utils";
 import { LeadFormData, leadSchema } from "@/lib/validators/contact";
-
-const nextSteps = [
-  "We review your request and the project location.",
-  "We call to go over what you need captured.",
-  "You get pricing and scheduling options.",
-];
 
 export default function Contact() {
   const [loading, setLoading] = useState(false);
@@ -30,8 +25,10 @@ export default function Contact() {
     resolver: zodResolver(leadSchema),
   });
 
+  // Focus styling comes from the global :focus-visible outline in
+  // globals.css, so keyboard users see the same ring everywhere.
   const inputClass =
-    "w-full rounded-md border border-border bg-background px-3 py-2.5 text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus:ring-2 focus:ring-primary/40 aria-invalid:border-destructive";
+    "w-full rounded-md border border-input bg-background px-3 py-2.5 text-foreground placeholder:text-muted-foreground/80 aria-invalid:border-destructive";
 
   async function onSubmit(data: LeadFormData) {
     try {
@@ -46,7 +43,7 @@ export default function Contact() {
       reset();
     } catch {
       setError(
-        `The request didn't go through. Try again, or call us at ${business.phoneDisplay}.`,
+        `Your request wasn't sent. Try again, or call ${business.phoneDisplay}.`,
       );
     } finally {
       setLoading(false);
@@ -57,10 +54,10 @@ export default function Contact() {
     <Section
       id="contact"
       tone="band"
-      title="Request a consultation"
-      intro="Tell us about your project. We reply within 24–48 hours."
+      title="Request a quote"
+      intro="Tell us about the property and what you need. We reply within 24–48 hours."
     >
-      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-14">
+      <div className="grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:gap-16">
         <form
           onSubmit={handleSubmit(onSubmit)}
           noValidate
@@ -101,7 +98,7 @@ export default function Contact() {
             </Field>
             <Field
               id="projectDate"
-              label="Preferred project date"
+              label="Preferred date"
               error={errors.projectDate}
             >
               <input
@@ -109,52 +106,61 @@ export default function Contact() {
                 type="date"
                 {...register("projectDate")}
                 aria-invalid={!!errors.projectDate}
-                className={inputClass}
+                className={cn(inputClass, "[color-scheme:dark]")}
               />
             </Field>
           </div>
 
           <Field id="projectType" label="Service" error={errors.projectType}>
+            {/* Starts on an empty choice so nobody sends the first service by
+                accident; the schema rejects "" with "Please choose a
+                service". */}
             <select
               id="projectType"
               {...register("projectType")}
+              defaultValue=""
               aria-invalid={!!errors.projectType}
               className={inputClass}
             >
-              <option value="AERIAL_PHOTOGRAPHY_VIDEOGRAPHY">
-                Aerial photography / videography
+              <option value="" disabled>
+                Choose a service
               </option>
-              <option value="INSPECTION_AND_SURVEY">Inspection / survey</option>
-              <option value="THREE_DIMENSIONAL_RENDERING">3D modeling</option>
-              <option value="FPV_SCOUTING">FPV scouting</option>
-              <option value="OTHER">Other</option>
+              <option value="AERIAL_PHOTOGRAPHY_VIDEOGRAPHY">
+                Aerial photography and video
+              </option>
+              <option value="INSPECTION_AND_SURVEY">
+                Roof or construction inspection
+              </option>
+              <option value="THREE_DIMENSIONAL_RENDERING">3D site model</option>
+              <option value="FPV_SCOUTING">FPV fly-through</option>
+              <option value="OTHER">Something else</option>
             </select>
           </Field>
 
           <Field
             id="projectDescription"
-            label="Project description"
+            label="What do you need?"
             error={errors.projectDescription}
           >
             <textarea
               id="projectDescription"
               {...register("projectDescription")}
-              placeholder="What needs to be captured, and what will you use it for?"
+              placeholder="What should be captured, and what will you use it for?"
               aria-invalid={!!errors.projectDescription}
-              className={inputClass + " min-h-[140px]"}
+              className={cn(inputClass, "min-h-[140px]")}
             />
           </Field>
 
           <div className="grid gap-5 md:grid-cols-2">
             <Field
               id="projectLocation"
-              label="Location"
+              label="Property location"
               error={errors.projectLocation}
             >
               <input
                 id="projectLocation"
                 {...register("projectLocation")}
-                placeholder="City or address"
+                placeholder="Address or city"
                 aria-invalid={!!errors.projectLocation}
                 className={inputClass}
               />
@@ -172,7 +178,7 @@ export default function Contact() {
 
           <button
             disabled={loading}
-            className="w-full rounded-md bg-primary py-3 font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
+            className="w-full rounded-md bg-primary py-3.5 font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-60 md:w-auto md:px-10"
           >
             {loading ? "Sending request…" : "Send request"}
           </button>
@@ -180,51 +186,50 @@ export default function Contact() {
           {success && (
             <p className="flex items-center gap-2 text-sm text-green-400" role="status">
               <CheckIcon className="size-4" aria-hidden="true" />
-              Request sent. We&apos;ll be in touch within 24–48 hours.
+              Request sent. We&apos;ll reply within 24–48 hours.
             </p>
           )}
 
           {error && (
-            <p className="flex items-center gap-2 text-sm text-red-400" role="alert">
+            <p className="flex items-center gap-2 text-sm text-destructive" role="alert">
               <XIcon className="size-4 shrink-0" aria-hidden="true" />
               {error}
             </p>
           )}
         </form>
 
-        <aside className="h-fit rounded-2xl border border-border bg-card p-6 md:p-8">
-          <h3 className="text-2xl font-bold tracking-tight">What happens next</h3>
+        <aside className="h-fit border-t border-border pt-8 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-10">
+          <h3 className="text-2xl font-bold tracking-tight">
+            Rather talk it through?
+          </h3>
+          <p className="mt-3 leading-relaxed text-muted-foreground">
+            Call or email with the address and what you have in mind.
+          </p>
 
-          <ol className="mt-6 space-y-5">
-            {nextSteps.map((step, i) => (
-              <li key={step} className="flex gap-4">
-                <span className="flex size-7 shrink-0 items-center justify-center rounded-full border border-primary/50 text-sm font-semibold text-primary">
-                  {i + 1}
-                </span>
-                <p className="pt-0.5 text-muted-foreground">{step}</p>
-              </li>
-            ))}
-          </ol>
-
-          <div className="mt-8 space-y-3 border-t border-border pt-6">
-            <p className="text-sm text-muted-foreground">
-              Prefer to talk it through?
-            </p>
-            <a
-              href={business.phoneHref}
-              className="flex items-center gap-3 font-medium transition-colors hover:text-primary"
-            >
-              <Phone className="size-4 text-primary" aria-hidden="true" />
-              {business.phoneDisplay}
-            </a>
-            <a
-              href={`mailto:${business.email}`}
-              className="flex items-center gap-3 font-medium transition-colors hover:text-primary"
-            >
-              <Mail className="size-4 text-primary" aria-hidden="true" />
-              {business.email}
-            </a>
-          </div>
+          <ul className="mt-6 space-y-4">
+            <li>
+              <a
+                href={business.phoneHref}
+                className="flex items-center gap-3 text-lg font-medium transition-colors hover:text-primary-soft"
+              >
+                <Phone className="size-5 text-primary-soft" aria-hidden="true" />
+                {business.phoneDisplay}
+              </a>
+            </li>
+            <li>
+              <a
+                href={`mailto:${business.email}`}
+                className="flex items-center gap-3 font-medium break-all transition-colors hover:text-primary-soft"
+              >
+                <Mail className="size-5 shrink-0 text-primary-soft" aria-hidden="true" />
+                {business.email}
+              </a>
+            </li>
+            <li className="flex items-center gap-3 text-muted-foreground">
+              <MapPin className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+              Based in {business.locality}, flying across {business.areaServed}
+            </li>
+          </ul>
         </aside>
       </div>
     </Section>
@@ -250,7 +255,7 @@ function Field({
       </label>
       {children}
       {error?.message && (
-        <p className="mt-1 text-xs text-red-400">{error.message}</p>
+        <p className="mt-1.5 text-sm text-destructive">{error.message}</p>
       )}
     </div>
   );
