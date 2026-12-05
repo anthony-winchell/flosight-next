@@ -7,11 +7,14 @@ import { Menu, Phone, X } from "lucide-react";
 
 import { business } from "@/lib/site";
 
+// "/#services" rather than "#services", so the links also work from other
+// pages like /updates (they go back to the home page section).
 const links = [
-  { href: "#services", label: "Services" },
-  { href: "#process", label: "How it works" },
-  { href: "#work", label: "Recent work" },
-  { href: "#contact", label: "Contact" },
+  { href: "/#services", label: "Services" },
+  { href: "/#process", label: "How it works" },
+  { href: "/#work", label: "Recent work" },
+  { href: "/updates", label: "Updates" },
+  { href: "/#contact", label: "Contact" },
 ];
 
 export default function Navbar() {
@@ -58,7 +61,7 @@ export default function Navbar() {
             {business.phoneDisplay}
           </a>
           <Link
-            href="#contact"
+            href="/#contact"
             className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
           >
             Request a quote
@@ -98,7 +101,7 @@ export default function Navbar() {
           </ul>
           <div className="mt-4 grid gap-3">
             <Link
-              href="#contact"
+              href="/#contact"
               onClick={close}
               className="rounded-md bg-primary px-4 py-3 text-center font-semibold text-primary-foreground"
             >

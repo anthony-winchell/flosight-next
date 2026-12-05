@@ -36,12 +36,15 @@ export default function Footer() {
           </div>
 
           <nav aria-label="Footer">
-            <h2 className="text-base font-semibold">On this page</h2>
+            <h2 className="text-base font-semibold">Explore</h2>
+            {/* "/#services", not "#services": the footer also shows on
+                /updates pages, where a bare #link would go nowhere. */}
             <ul className="mt-4 space-y-2 text-sm text-muted-foreground">
-              <li><Link href="#services" className="hover:text-foreground">Services</Link></li>
-              <li><Link href="#process" className="hover:text-foreground">How it works</Link></li>
-              <li><Link href="#work" className="hover:text-foreground">Recent work</Link></li>
-              <li><Link href="#contact" className="hover:text-foreground">Contact</Link></li>
+              <li><Link href="/#services" className="hover:text-foreground">Services</Link></li>
+              <li><Link href="/#process" className="hover:text-foreground">How it works</Link></li>
+              <li><Link href="/#work" className="hover:text-foreground">Recent work</Link></li>
+              <li><Link href="/updates" className="hover:text-foreground">Updates</Link></li>
+              <li><Link href="/#contact" className="hover:text-foreground">Contact</Link></li>
             </ul>
           </nav>
 
