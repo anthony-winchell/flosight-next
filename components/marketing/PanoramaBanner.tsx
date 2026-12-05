@@ -30,8 +30,6 @@ export default function PanoramaBanner({
 
   return (
     <section aria-label={title}>
-      <div aria-hidden="true" className="thermal-gradient h-px opacity-70" />
-
       <div
         style={style}
         className="relative h-72 overflow-hidden sm:h-96 md:aspect-(--banner-ratio) md:h-auto md:max-h-[75vh]"
@@ -63,8 +61,6 @@ export default function PanoramaBanner({
           </div>
         </div>
       </div>
-
-      <div aria-hidden="true" className="thermal-gradient h-px opacity-70" />
     </section>
   );
 }

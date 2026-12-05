@@ -52,8 +52,8 @@ export default async function Image() {
         alignItems: "center",
         gap: 56,
         padding: "0 72px",
-        background: "#0d1117",
-        color: "#f5f5f5",
+        background: "#13202a",
+        color: "#f2f4f3",
         position: "relative",
       }}
     >
@@ -80,7 +80,7 @@ export default async function Image() {
             fontFamily: sublineFont ? "Barlow" : undefined,
             marginTop: 28,
             fontSize: 34,
-            color: "#9aa4b2",
+            color: "#a3b1bc",
           }}
         >
           {SUBLINE}
@@ -94,7 +94,7 @@ export default async function Image() {
           bottom: 0,
           height: 12,
           background:
-            "linear-gradient(90deg, #8b5cf6, #ff6a00, #ffcc00, #22d3ee)",
+            "#c8352b",
         }}
       />
     </div>,

@@ -49,76 +49,60 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/* Palette taken from the FloSight logo: the slate of the drone body and
+   lens, white, and the red saltire of the Florida flag. Red is also the
+   color of the property lines drawn on lot photos, so on the site it means
+   "action" or "boundary" and nothing else. */
 :root {
-  --background: #0d1117;
-  --foreground: #f5f5f5;
+  --background: #13202a; /* lens slate */
+  --foreground: #f2f4f3; /* saltire white */
 
-  --card: #161b22;
-  --card-foreground: #f5f5f5;
+  --card: #1b2b37; /* drone body */
+  --card-foreground: #f2f4f3;
 
   /* Slightly lighter than the background, for alternating page sections */
-  --band: #11161d;
+  --band: #172631;
 
-  --popover: #161b22;
-  --popover-foreground: #f5f5f5;
+  /* The one light section (Process), like a printed flight chart */
+  --paper: #e6ecee;
+  --paper-foreground: #13202a;
+  --paper-muted: #4d5d68;
+  --paper-accent: #a8302a; /* saltire red, darkened to read on paper */
 
-  --primary: #ff6a00;
-  --primary-foreground: #0d1117;
+  --popover: #1b2b37;
+  --popover-foreground: #f2f4f3;
 
-  --secondary: #8b5cf6;
-  --secondary-foreground: #ffffff;
+  /* Saltire red. White text on it passes WCAG AA (5.3:1). */
+  --primary: #c8352b;
+  --primary-foreground: #ffffff;
+  /* A lighter red for red text and lines on the dark background */
+  --primary-soft: #f2786c;
 
-  --muted: #1f2630;
-  --muted-foreground: #9aa4b2;
+  --secondary: #1b2b37;
+  --secondary-foreground: #f2f4f3;
 
-  --accent: #1f2630;
-  --accent-foreground: #f5f5f5;
+  --muted: #22343f;
+  --muted-foreground: #a3b1bc; /* haze */
 
-  --destructive: #ff4d4d;
+  --accent: #22343f;
+  --accent-foreground: #f2f4f3;
 
-  --border: #2b313c;
-  --input: #2b313c;
-  --ring: #ff6a00;
+  --destructive: #ff6b5e;
 
-  --radius: 0.75rem;
+  --border: #2c3f4c;
+  /* Form field edges: 3.4:1 against the band, enough to see the field. */
+  --input: #62798b;
+  --ring: #f2786c;
 
-  /* Optional branding tokens (NOT required by shadcn but useful) */
-  --thermal-orange: #ff6a00;
-  --thermal-purple: #8b5cf6;
-  --thermal-yellow: #ffcc00;
-  --thermal-cyan: #22d3ee;
+  --radius: 0.5rem;
 }
 
-.dark {
-  --background: #0d1117;
-  --foreground: #f5f5f5;
-
-  --card: #161b22;
-  --card-foreground: #f5f5f5;
-
-  /* Slightly lighter than the background, for alternating page sections */
-  --band: #11161d;
-
-  --popover: #161b22;
-  --popover-foreground: #f5f5f5;
-
-  --primary: #ff6a00;
-  --primary-foreground: #0d1117;
-
-  --secondary: #8b5cf6;
-  --secondary-foreground: #ffffff;
-
-  --muted: #1f2630;
-  --muted-foreground: #9aa4b2;
-
-  --accent: #1f2630;
-  --accent-foreground: #f5f5f5;
-
-  --destructive: #ff4d4d;
-
-  --border: #2b313c;
-  --input: #2b313c;
-  --ring: #ff6a00;
+@theme inline {
+  --color-paper: var(--paper);
+  --color-paper-foreground: var(--paper-foreground);
+  --color-paper-muted: var(--paper-muted);
+  --color-paper-accent: var(--paper-accent);
+  --color-primary-soft: var(--primary-soft);
 }
 
 @layer base {
@@ -143,8 +127,8 @@
     outline-offset: 2px;
   }
   ::selection {
-    background: var(--thermal-orange);
-    color: var(--background);
+    background: var(--primary);
+    color: var(--primary-foreground);
   }
 }
 
@@ -156,24 +140,32 @@
   }
 }
 
-/* Hero carousel progress bar: reveals the thermal gradient left to right. */
+/* Hero carousel progress line: fills left to right while a slide shows. */
 @keyframes carousel-progress {
   from {
-    clip-path: inset(0 100% 0 0);
+    transform: scaleX(0);
   }
   to {
-    clip-path: inset(0 0 0 0);
+    transform: scaleX(1);
   }
 }
 
-@layer utilities {
-  .thermal-gradient {
-    background: linear-gradient(
-      90deg,
-      #8b5cf6,
-      #ff6a00,
-      #ffcc00,
-      #22d3ee
-    );
+/* The hero altimeter: the marker climbs from 0 ft to the 400 ft ceiling once,
+   when the page loads. */
+@keyframes altimeter-climb {
+  from {
+    top: 100%;
+  }
+  to {
+    top: 0%;
+  }
+}
+
+@keyframes altimeter-arrive {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
   }
 }

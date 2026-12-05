@@ -66,7 +66,7 @@ export default function LoginPage() {
 
           <button
             disabled={loading}
-            className="w-full bg-primary text-black font-semibold py-3 rounded-md"
+            className="w-full bg-primary text-primary-foreground font-semibold py-3 rounded-md"
           >
             {loading ? "Logging in..." : "Login"}
           </button>

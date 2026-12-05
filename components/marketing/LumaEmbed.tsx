@@ -22,7 +22,7 @@ export function LumaEmbed({
   const [active, setActive] = useState(false);
 
   return (
-    <div className="relative aspect-video overflow-hidden rounded-2xl border border-border bg-card">
+    <div className="relative aspect-[4/3] overflow-hidden rounded-lg bg-card">
       {active ? (
         <iframe
           src={`https://lumalabs.ai/embed/${id}?mode=sparkles&showMenu=false`}
@@ -41,7 +41,7 @@ export function LumaEmbed({
             src={poster}
             alt={posterAlt}
             fill
-            sizes="(min-width: 768px) 50vw, 100vw"
+            sizes="(min-width: 1152px) 450px, (min-width: 768px) 40vw, 100vw"
             className="object-cover transition-transform duration-500 group-hover:scale-[1.02] motion-reduce:transition-none"
           />
           <span
