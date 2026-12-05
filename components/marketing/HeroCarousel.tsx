@@ -8,9 +8,14 @@ import type { HeroSlide } from "@/lib/marketing/heroSlides";
 import { usePrefersReducedMotion } from "@/lib/usePrefersReducedMotion";
 import { cn } from "@/lib/utils";
 
-const SLIDE_MS = 6000;
+const SLIDE_MS = 7000;
 const SWIPE_PX = 40;
 
+// The hero's full-bleed photo carousel. It returns two pieces in a fragment:
+//  1. the photos, absolutely positioned to fill the hero behind its text
+//  2. a control bar (caption, arrows, dots, progress line), which sits in the
+//     normal flow at the bottom of the hero
+// The parent <section> must be `relative` and `isolate` for (1) to work.
 export default function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
   const [index, setIndex] = useState(0);
   const [hovered, setHovered] = useState(false);
@@ -21,7 +26,7 @@ export default function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
   const count = slides.length;
   if (count === 0) return null;
 
-  // Autoplay is driven by the progress bar below: its CSS animation runs for
+  // Autoplay is driven by the progress line: its CSS animation runs for
   // SLIDE_MS, and when it ends (onAnimationEnd) we advance. Pausing is just
   // animation-play-state: paused, so there's no timer to keep in sync.
   const autoplay = count > 1 && !reducedMotion;
@@ -34,26 +39,10 @@ export default function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
   const current = slides[index];
 
   return (
-    <div
-      role="region"
-      aria-roledescription="carousel"
-      aria-label="Recent drone work"
-      // Pause while a mouse is over it (not on touch, where "hover" sticks
-      // after a tap) or while keyboard focus is inside it.
-      onPointerEnter={(e) => e.pointerType === "mouse" && setHovered(true)}
-      onPointerLeave={(e) => e.pointerType === "mouse" && setHovered(false)}
-      onFocus={() => setFocused(true)}
-      onBlur={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
-          setFocused(false);
-        }
-      }}
-    >
+    <>
+      {/* 1. Photos */}
       <div
-        className="relative aspect-[4/3] overflow-hidden rounded-2xl border border-border bg-card"
-        // Announce slide changes to screen readers only when the user caused
-        // them, not every few seconds during autoplay.
-        aria-live={autoplay && !paused ? "off" : "polite"}
+        className="absolute inset-0 -z-10"
         onTouchStart={(e) => {
           touchStartX.current = e.touches[0].clientX;
         }}
@@ -67,12 +56,9 @@ export default function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
         {slides.map((slide, i) => (
           <div
             key={slide.src}
-            role="group"
-            aria-roledescription="slide"
-            aria-label={`${i + 1} of ${count}: ${slide.title}`}
             aria-hidden={i !== index}
             className={cn(
-              "absolute inset-0 transition-opacity duration-700 ease-out motion-reduce:transition-none",
+              "absolute inset-0 transition-opacity duration-1000 ease-out motion-reduce:transition-none",
               i === index ? "opacity-100" : "opacity-0",
             )}
           >
@@ -80,7 +66,7 @@ export default function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
               src={slide.src}
               alt={slide.alt}
               fill
-              sizes="(min-width: 1024px) 640px, 100vw"
+              sizes="100vw"
               // Only the first slide is preloaded: it's what visitors see on
               // load. The rest load right after without delaying the page.
               preload={i === 0}
@@ -88,77 +74,104 @@ export default function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
             />
           </div>
         ))}
+
+        {/* Scrims keep the white text readable on any photo: a wash from the
+            left behind the headline, and one from the bottom behind the
+            controls. On phones the text covers the photo, so it's darker
+            overall. */}
+        <div className="absolute inset-0 bg-background/60 md:bg-gradient-to-r md:from-background/95 md:via-background/60 md:to-background/0" />
+        <div className="absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-background/90 to-transparent" />
       </div>
 
-      {/* Thermal progress bar: fills while a slide is shown. */}
+      {/* 2. Controls */}
       <div
-        className="mt-3 h-0.5 overflow-hidden rounded-full bg-border"
-        aria-hidden="true"
+        role="region"
+        aria-roledescription="carousel"
+        aria-label="Recent drone work"
+        className="relative"
+        // Pause while a mouse is over the controls (not on touch, where
+        // "hover" sticks after a tap) or while keyboard focus is in them.
+        onPointerEnter={(e) => e.pointerType === "mouse" && setHovered(true)}
+        onPointerLeave={(e) => e.pointerType === "mouse" && setHovered(false)}
+        onFocus={() => setFocused(true)}
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+            setFocused(false);
+          }
+        }}
       >
-        {autoplay && (
-          <div
-            // A new key restarts the animation from zero on every slide,
-            // including when the user clicks an arrow or dot.
-            key={index}
-            className="thermal-gradient h-full"
-            style={{
-              animation: `carousel-progress ${SLIDE_MS}ms linear forwards`,
-              animationPlayState: paused ? "paused" : "running",
-            }}
-            onAnimationEnd={() => goTo(index + 1)}
-          />
-        )}
-      </div>
+        <div className="mx-auto flex max-w-6xl items-center justify-end gap-4 px-6 pb-5">
+          <p
+            className="min-w-0 truncate text-sm text-foreground/80"
+            // Announce slide changes to screen readers only when the user
+            // caused them, not every few seconds during autoplay.
+            aria-live={autoplay && !paused ? "off" : "polite"}
+          >
+            {current.title}
+          </p>
 
-      <div className="mt-3 flex items-center justify-between gap-4">
-        <p className="min-w-0 truncate text-sm text-muted-foreground">
-          {current.title}
-        </p>
+          {count > 1 && (
+            <div className="flex shrink-0 items-center gap-1">
+              <button
+                type="button"
+                onClick={() => goTo(index - 1)}
+                aria-label="Previous photo"
+                className="flex size-9 items-center justify-center rounded-full border border-foreground/25 bg-background/40 text-foreground/80 backdrop-blur-sm transition-colors hover:border-foreground/60 hover:text-foreground"
+              >
+                <ChevronLeft className="size-4" />
+              </button>
 
-        {count > 1 && (
-          <div className="flex shrink-0 items-center gap-1">
-            <button
-              type="button"
-              onClick={() => goTo(index - 1)}
-              aria-label="Previous photo"
-              className="flex size-9 items-center justify-center rounded-full border border-border text-muted-foreground transition-colors hover:border-primary hover:text-foreground"
-            >
-              <ChevronLeft className="size-4" />
-            </button>
+              <div className="hidden items-center sm:flex">
+                {slides.map((slide, i) => (
+                  <button
+                    key={slide.src}
+                    type="button"
+                    onClick={() => goTo(i)}
+                    aria-label={`Show photo ${i + 1}: ${slide.title}`}
+                    aria-current={i === index}
+                    className="group flex h-9 items-center px-1"
+                  >
+                    <span
+                      className={cn(
+                        "block h-1.5 rounded-full transition-all motion-reduce:transition-none",
+                        i === index
+                          ? "w-5 bg-foreground"
+                          : "w-1.5 bg-foreground/35 group-hover:bg-foreground/70",
+                      )}
+                    />
+                  </button>
+                ))}
+              </div>
 
-            <div className="flex items-center">
-              {slides.map((slide, i) => (
-                <button
-                  key={slide.src}
-                  type="button"
-                  onClick={() => goTo(i)}
-                  aria-label={`Show photo ${i + 1}: ${slide.title}`}
-                  aria-current={i === index}
-                  className="group flex h-9 items-center px-1"
-                >
-                  <span
-                    className={cn(
-                      "block h-1.5 rounded-full transition-all motion-reduce:transition-none",
-                      i === index
-                        ? "w-5 bg-primary"
-                        : "w-1.5 bg-muted-foreground/40 group-hover:bg-muted-foreground",
-                    )}
-                  />
-                </button>
-              ))}
+              <button
+                type="button"
+                onClick={() => goTo(index + 1)}
+                aria-label="Next photo"
+                className="flex size-9 items-center justify-center rounded-full border border-foreground/25 bg-background/40 text-foreground/80 backdrop-blur-sm transition-colors hover:border-foreground/60 hover:text-foreground"
+              >
+                <ChevronRight className="size-4" />
+              </button>
             </div>
+          )}
+        </div>
 
-            <button
-              type="button"
-              onClick={() => goTo(index + 1)}
-              aria-label="Next photo"
-              className="flex size-9 items-center justify-center rounded-full border border-border text-muted-foreground transition-colors hover:border-primary hover:text-foreground"
-            >
-              <ChevronRight className="size-4" />
-            </button>
-          </div>
-        )}
+        {/* Progress line along the bottom edge of the hero */}
+        <div className="h-0.5 bg-foreground/10" aria-hidden="true">
+          {autoplay && (
+            <div
+              // A new key restarts the animation from zero on every slide,
+              // including when the user clicks an arrow or dot.
+              key={index}
+              className="h-full origin-left bg-primary"
+              style={{
+                animation: `carousel-progress ${SLIDE_MS}ms linear forwards`,
+                animationPlayState: paused ? "paused" : "running",
+              }}
+              onAnimationEnd={() => goTo(index + 1)}
+            />
+          )}
+        </div>
       </div>
-    </div>
+    </>
   );
 }
