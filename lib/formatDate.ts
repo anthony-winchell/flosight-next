@@ -17,3 +17,17 @@ export function formatDateOnly(value: string): string {
     Number(day),
   ).toLocaleDateString();
 }
+
+// Formats when an update was published, like "December 5, 2026".
+//
+// The public pages render on Vercel's servers, which run in UTC, so a post
+// published at 9 PM in Florida would show the next day's date. Pinning the
+// time zone to Florida keeps the date the owner saw when he hit Publish.
+export function formatPostDate(iso: string): string {
+  return new Date(iso).toLocaleDateString("en-US", {
+    timeZone: "America/New_York",
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  });
+}
