@@ -1,3 +1,33 @@
+# flosight-next
+
+The FloSight Droneworks website and admin dashboard. The API it talks to is
+`../flosight-go`.
+
+## Setup
+
+```bash
+cp .env.example .env.local   # then fill in
+npm install
+npm run dev
+npm test                     # small unit tests (Node's built-in runner)
+```
+
+| Variable | What it is |
+|---|---|
+| `NEXT_PUBLIC_API_URL` | The Go API's URL |
+| `NEXT_PUBLIC_IMAGE_BASE_URL` | The API's public photo bucket URL (its `PUBLIC_IMAGE_BASE_URL`). Needed at build time so `next/image` may load uploaded photos. |
+
+The home page's gallery and the Updates pages load from the API and
+refresh every 5 minutes. If the API can't be reached, the home page falls
+back to the built-in gallery in `lib/marketing/gallery.ts` and hides the
+updates strip.
+
+**Deploy order:** deploy the API first (see flosight-go's README: storage,
+then the one-time gallery import), then set the two variables above in
+Vercel and deploy this site.
+
+---
+
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
 ## Getting Started
