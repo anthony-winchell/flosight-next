@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Contact from "@/components/marketing/Contact";
 import Gallery from "@/components/marketing/Gallery";
 import Hero from "@/components/marketing/Hero";
+import PanoramaBanner from "@/components/marketing/PanoramaBanner";
 import { Services } from "@/components/marketing/Services";
 import TrustStrip from "@/components/marketing/TrustStrip";
 import { services } from "@/lib/marketing/services";
@@ -25,7 +26,7 @@ const jsonLd = {
   legalName: business.legalName,
   url: SITE_URL,
   logo: `${SITE_URL}/images/updated-hero.png`,
-  image: `${SITE_URL}/images/gallery/construction.JPG`,
+  image: `${SITE_URL}/images/photos/home-construction.jpg`,
   description: SITE_DESCRIPTION,
   telephone: business.phoneE164,
   email: business.email,
@@ -64,6 +65,14 @@ export default function Home() {
       <Hero />
       <TrustStrip />
       <Services />
+      <PanoramaBanner
+        src="/images/photos/fall-valley-panorama.jpg"
+        alt="Wide panorama of a valley in autumn color, with forested ridges, farm fields and a small town"
+        width={11792}
+        height={2692}
+        title="Wide-area panoramas"
+        caption="Many frames stitched into one high-resolution view, from the treetops to the horizon."
+      />
       <Gallery />
       <Contact />
     </>
