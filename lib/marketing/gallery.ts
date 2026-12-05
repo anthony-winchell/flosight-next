@@ -1,16 +1,22 @@
-// Gallery photos, in display order. `alt` describes the photo for screen
-// readers and search engines; when it's missing, the title is used.
+// The gallery as it was before the admin editor: now only a fallback.
 //
-// Photos live in public/images/photos/. Each photo appears once on the page,
-// so leave out the ones already used in heroSlides.ts and services.ts.
-export type GalleryItem = {
+// The live gallery comes from the API (the owner edits it in the admin
+// dashboard). The home page shows this list instead when the API can't be
+// reached, so the "Recent work" section never goes blank. The API's copy
+// was imported from this list (flosight-go/cmd/import-gallery).
+//
+// Photos live in public/images/photos/. `alt` describes the photo for
+// screen readers and search engines; when it's missing, the title is used.
+import type { GalleryItem } from "@/lib/content";
+
+export type StaticGalleryItem = {
   title: string;
   category: string;
   image: string;
   alt?: string;
 };
 
-export const gallery: GalleryItem[] = [
+export const gallery: StaticGalleryItem[] = [
   {
     title: "Wooded lot property lines",
     category: "Real estate",
@@ -84,3 +90,16 @@ export const gallery: GalleryItem[] = [
     alt: "Aerial view over an autumn forest of orange, yellow and green treetops, with farm fields and distant ridges",
   },
 ];
+
+// The fallback list in the same shape the API returns. The real pixel
+// sizes vary; 800x600 is only a hint for next/image, and the gallery's CSS
+// (h-auto) lets each photo keep its own shape.
+export function staticGallery(): GalleryItem[] {
+  return gallery.map((item, index) => ({
+    id: index + 1,
+    title: item.title,
+    category: item.category,
+    alt: item.alt ?? item.title,
+    image: { id: 0, url: item.image, width: 800, height: 600 },
+  }));
+}

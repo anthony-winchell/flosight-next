@@ -3,11 +3,14 @@ import type { Metadata } from "next";
 import Contact from "@/components/marketing/Contact";
 import Gallery from "@/components/marketing/Gallery";
 import Hero from "@/components/marketing/Hero";
+import LatestUpdates from "@/components/marketing/LatestUpdates";
 import PanoramaBanner from "@/components/marketing/PanoramaBanner";
 import Process from "@/components/marketing/Process";
 import ProgressTimeline from "@/components/marketing/ProgressTimeline";
 import { Services } from "@/components/marketing/Services";
+import { staticGallery } from "@/lib/marketing/gallery";
 import { services } from "@/lib/marketing/services";
+import { fetchGallery, fetchPosts } from "@/lib/publicApi";
 import { SITE_DESCRIPTION, SITE_URL, business } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -53,7 +56,16 @@ const jsonLd = {
   },
 };
 
-export default function Home() {
+// An async server component: it runs on the server, so it can await the
+// API before rendering. fetchGallery caches for 5 minutes (see publicApi).
+export default async function Home() {
+  // null means the API couldn't be reached: show the built-in photos rather
+  // than an empty section. An empty list means the owner removed every
+  // photo, so the section is hidden.
+  // Both requests start at once instead of one after the other.
+  const [gallery, posts] = await Promise.all([fetchGallery(), fetchPosts(3)]);
+  const galleryItems = gallery ?? staticGallery();
+
   return (
     <>
       <script
@@ -78,7 +90,9 @@ export default function Home() {
         title="Wide-area panoramas"
         caption="Many frames stitched into one high-resolution view, from the treetops to the horizon."
       />
-      <Gallery />
+      {galleryItems.length > 0 && <Gallery items={galleryItems} />}
+      {/* Hidden when there are no updates or the API is unavailable. */}
+      {posts && posts.length > 0 && <LatestUpdates posts={posts} />}
       <Contact />
     </>
   );

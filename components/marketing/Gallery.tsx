@@ -10,17 +10,17 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { gallery } from "@/lib/marketing/gallery";
+import type { GalleryItem } from "@/lib/content";
 import { cn } from "@/lib/utils";
 
 const ALL = "All";
 
-// The filter buttons come from the data: add a photo with a new category in
-// lib/marketing/gallery.ts and a button for it appears.
-const categories = [ALL, ...new Set(gallery.map((item) => item.category))];
-
-export default function Gallery() {
+// The photos come from the page (the API's gallery, or the static fallback
+// in lib/marketing/gallery.ts). The filter buttons come from the data: a
+// photo with a new category adds a button for it.
+export default function Gallery({ items: gallery }: { items: GalleryItem[] }) {
   const [filter, setFilter] = useState(ALL);
+  const categories = [ALL, ...new Set(gallery.map((item) => item.category))];
 
   const shown =
     filter === ALL ? gallery : gallery.filter((item) => item.category === filter);
@@ -66,7 +66,7 @@ export default function Gallery() {
           break-inside-avoid so it isn't split across two columns. */}
       <div className="columns-1 gap-4 sm:columns-2 lg:columns-3">
         {shown.map((item) => (
-          <Dialog key={item.image}>
+          <Dialog key={item.id}>
             {/* A <button> (not a <div>) so keyboard users can tab to each
                 photo and open it with Enter. */}
             <DialogTrigger asChild>
@@ -75,10 +75,10 @@ export default function Gallery() {
                 className="group relative mb-4 block w-full cursor-zoom-in break-inside-avoid overflow-hidden rounded-lg text-left"
               >
                 <Image
-                  src={item.image}
-                  alt={item.alt ?? item.title}
-                  width={800}
-                  height={600}
+                  src={item.image.url}
+                  alt={item.alt || item.title}
+                  width={item.image.width}
+                  height={item.image.height}
                   sizes="(min-width: 1024px) 368px, (min-width: 640px) 50vw, 100vw"
                   className="h-auto w-full transition-transform duration-500 group-hover:scale-[1.03] motion-reduce:transition-none"
                 />
@@ -100,10 +100,10 @@ export default function Gallery() {
               className="max-w-[calc(100%-2rem)] border-border bg-black p-2 sm:max-w-5xl"
             >
               <Image
-                src={item.image}
-                alt={item.alt ?? item.title}
-                width={1400}
-                height={1050}
+                src={item.image.url}
+                alt={item.alt || item.title}
+                width={item.image.width}
+                height={item.image.height}
                 sizes="(min-width: 1024px) 1024px, 100vw"
                 className="h-auto w-full rounded-md"
               />
