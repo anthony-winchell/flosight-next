@@ -29,17 +29,18 @@ export default function Footer() {
               className="h-9 w-auto"
             />
             <p className="mt-4 max-w-sm text-sm leading-relaxed text-muted-foreground">
-              Aerial imaging, inspections, 3D modeling and FPV capture across{" "}
+              Aerial photography, inspections, property lines and 3D site models
+              across{" "}
               {business.areaServed}.
             </p>
           </div>
 
           <nav aria-label="Footer">
-            <h2 className="text-base font-semibold">Navigation</h2>
+            <h2 className="text-base font-semibold">On this page</h2>
             <ul className="mt-4 space-y-2 text-sm text-muted-foreground">
-              <li><Link href="#home" className="hover:text-foreground">Home</Link></li>
               <li><Link href="#services" className="hover:text-foreground">Services</Link></li>
-              <li><Link href="#gallery" className="hover:text-foreground">Gallery</Link></li>
+              <li><Link href="#process" className="hover:text-foreground">How it works</Link></li>
+              <li><Link href="#work" className="hover:text-foreground">Recent work</Link></li>
               <li><Link href="#contact" className="hover:text-foreground">Contact</Link></li>
             </ul>
           </nav>
@@ -49,18 +50,18 @@ export default function Footer() {
             <ul className="mt-4 space-y-3 text-sm text-muted-foreground">
               <li>
                 <a href={business.phoneHref} className="flex items-center gap-2 hover:text-foreground">
-                  <Phone className="size-4 text-primary" aria-hidden="true" />
+                  <Phone className="size-4 text-primary-soft" aria-hidden="true" />
                   {business.phoneDisplay}
                 </a>
               </li>
               <li>
                 <a href={`mailto:${business.email}`} className="flex items-center gap-2 hover:text-foreground">
-                  <Mail className="size-4 text-primary" aria-hidden="true" />
+                  <Mail className="size-4 text-primary-soft" aria-hidden="true" />
                   {business.email}
                 </a>
               </li>
               <li className="flex items-center gap-2">
-                <MapPin className="size-4 text-primary" aria-hidden="true" />
+                <MapPin className="size-4 text-muted-foreground" aria-hidden="true" />
                 {business.locality}, {business.region}
               </li>
             </ul>
@@ -73,7 +74,7 @@ export default function Footer() {
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={`FloSight Drones on ${label}`}
-                    className="flex size-9 items-center justify-center rounded-full border border-border text-muted-foreground transition-colors hover:border-primary hover:text-foreground"
+                    className="flex size-9 items-center justify-center rounded-full border border-border text-muted-foreground transition-colors hover:border-foreground/60 hover:text-foreground"
                   >
                     <Icon size={18} aria-hidden="true" />
                   </a>

@@ -4,8 +4,8 @@ import Contact from "@/components/marketing/Contact";
 import Gallery from "@/components/marketing/Gallery";
 import Hero from "@/components/marketing/Hero";
 import PanoramaBanner from "@/components/marketing/PanoramaBanner";
+import Process from "@/components/marketing/Process";
 import { Services } from "@/components/marketing/Services";
-import TrustStrip from "@/components/marketing/TrustStrip";
 import { services } from "@/lib/marketing/services";
 import { SITE_DESCRIPTION, SITE_URL, business } from "@/lib/site";
 
@@ -62,9 +62,11 @@ export default function Home() {
           __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
         }}
       />
+      {/* Page order: what you get (hero, services), how it happens
+          (process), proof (panorama, recent work), then the ask (contact). */}
       <Hero />
-      <TrustStrip />
       <Services />
+      <Process />
       <PanoramaBanner
         src="/images/photos/fall-valley-panorama.jpg"
         alt="Wide panorama of a valley in autumn color, with forested ridges, farm fields and a small town"
