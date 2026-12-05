@@ -5,6 +5,7 @@ import Gallery from "@/components/marketing/Gallery";
 import Hero from "@/components/marketing/Hero";
 import PanoramaBanner from "@/components/marketing/PanoramaBanner";
 import Process from "@/components/marketing/Process";
+import ProgressTimeline from "@/components/marketing/ProgressTimeline";
 import { Services } from "@/components/marketing/Services";
 import { services } from "@/lib/marketing/services";
 import { SITE_DESCRIPTION, SITE_URL, business } from "@/lib/site";
@@ -62,10 +63,12 @@ export default function Home() {
           __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
         }}
       />
-      {/* Page order: what you get (hero, services), how it happens
-          (process), proof (panorama, recent work), then the ask (contact). */}
+      {/* Page order: what you get (hero, services) with proof right after
+          (the build timeline), how it happens (process), more proof
+          (panorama, recent work), then the ask (contact). */}
       <Hero />
       <Services />
+      <ProgressTimeline />
       <Process />
       <PanoramaBanner
         src="/images/photos/fall-valley-panorama.jpg"
