@@ -149,8 +149,8 @@ export function Board({ week: w, change, readOnly }: Props) {
             {noStaff
               ? "Add active employees in the Employees tab."
               : pick
-                ? "Tap + to place. Select a second shift to swap. Amber cells indicate potential conflicts."
-                : "Drag a name or select it and tap +. Select an existing shift to move it. Save after unlocking before moving a saved lock."}
+                ? "Tap a slot to place. Select a second shift to swap. Amber cells indicate potential conflicts."
+                : "Drag a name or select it and tap a slot. Select an existing shift to move it. Save after unlocking before moving a saved lock."}
           </p>
           {error && <p role="alert">{error}</p>}
         </div>
@@ -228,6 +228,10 @@ export function Board({ week: w, change, readOnly }: Props) {
                     return (
                       <td
                         key={d}
+                        data-slot={canDrop || undefined}
+                        data-adding={
+                          (canDrop && pick && !pick.from) || undefined
+                        }
                         style={{
                           backgroundColor: color + (readOnly ? "42" : "20"),
                         }}
@@ -255,103 +259,103 @@ export function Board({ week: w, change, readOnly }: Props) {
                           </small>
                         )}
                         {closed && !paired && <small>Closed</small>}
-                        {assigned.map((a) => (
-                          <div
-                            key={a.employee}
-                            className={
-                              "sc-shift" + (pick?.from === a ? " selected" : "")
-                            }
-                            style={{ borderLeftColor: color }}
-                            onDragOver={(e) => {
-                              if (pick?.from && !a.locked) e.preventDefault();
-                            }}
-                            onDrop={(e) => {
-                              if (pick?.from) {
-                                e.stopPropagation();
-                                e.preventDefault();
-                                place(a, a);
+                        <div className="sc-assignments">
+                          {assigned.map((a) => (
+                            <div
+                              key={a.employee}
+                              className={
+                                "sc-shift" +
+                                (pick?.from === a ? " selected" : "")
                               }
-                            }}
-                          >
-                            <button
-                              className="sc-name"
-                              draggable={!a.locked && !readOnly}
-                              disabled={readOnly || a.locked}
-                              onDragStart={(event) => {
-                                event.dataTransfer.setData(
-                                  "text/plain",
-                                  String(a.employee),
-                                );
-                                select({ employee: a.employee, from: a });
+                              style={{ borderLeftColor: color }}
+                              onDragOver={(e) => {
+                                if (pick?.from && !a.locked) e.preventDefault();
                               }}
-                              onClick={() =>
-                                pick?.from
-                                  ? place(a, a)
-                                  : select({ employee: a.employee, from: a })
-                              }
+                              onDrop={(e) => {
+                                if (pick?.from) {
+                                  e.stopPropagation();
+                                  e.preventDefault();
+                                  place(a, a);
+                                }
+                              }}
                             >
-                              {nameOf(person(a.employee))}
-                              {a.shadow ? " · Shadow" : ""}
-                              {extra &&
-                                same(extra, a) &&
-                                extra.start !== n.start && (
-                                  <small>
-                                    {time(extra.start)}–
-                                    {time(extra.start + 480)}
-                                  </small>
-                                )}
-                            </button>
-                            {!readOnly && (
-                              <div className="sc-tools no-print">
-                                <button
-                                  title={a.locked ? "Unlock" : "Lock"}
-                                  onClick={() =>
-                                    patch(a, { ...a, locked: !a.locked })
-                                  }
-                                >
-                                  {a.locked ? (
-                                    <Lock size={13} />
-                                  ) : (
-                                    <Unlock size={13} />
+                              <button
+                                className="sc-name"
+                                draggable={!a.locked && !readOnly}
+                                disabled={readOnly || a.locked}
+                                onDragStart={(event) => {
+                                  event.dataTransfer.setData(
+                                    "text/plain",
+                                    String(a.employee),
+                                  );
+                                  select({ employee: a.employee, from: a });
+                                }}
+                                onClick={() =>
+                                  pick?.from
+                                    ? place(a, a)
+                                    : select({ employee: a.employee, from: a })
+                                }
+                              >
+                                {nameOf(person(a.employee))}
+                                {a.shadow ? " · Shadow" : ""}
+                                {extra &&
+                                  same(extra, a) &&
+                                  extra.start !== n.start && (
+                                    <small>
+                                      {time(extra.start)}–
+                                      {time(extra.start + 480)}
+                                    </small>
                                   )}
-                                </button>
-                                {!a.locked && (
-                                  <>
-                                    <button
-                                      title="Toggle shadow"
-                                      aria-pressed={a.shadow}
-                                      onClick={() =>
-                                        patch(a, { ...a, shadow: !a.shadow })
-                                      }
-                                    >
-                                      S
-                                    </button>
-                                    <button
-                                      title="Remove"
-                                      onClick={() => patch(a)}
-                                    >
-                                      <X size={13} />
-                                    </button>
-                                  </>
-                                )}
-                              </div>
-                            )}
-                          </div>
-                        ))}
+                              </button>
+                              {!readOnly && (
+                                <div className="sc-tools no-print">
+                                  <button
+                                    title={a.locked ? "Unlock" : "Lock"}
+                                    onClick={() =>
+                                      patch(a, { ...a, locked: !a.locked })
+                                    }
+                                  >
+                                    {a.locked ? (
+                                      <Lock size={13} />
+                                    ) : (
+                                      <Unlock size={13} />
+                                    )}
+                                  </button>
+                                  {!a.locked && (
+                                    <>
+                                      <button
+                                        title="Toggle shadow"
+                                        aria-pressed={a.shadow}
+                                        onClick={() =>
+                                          patch(a, { ...a, shadow: !a.shadow })
+                                        }
+                                      >
+                                        S
+                                      </button>
+                                      <button
+                                        title="Remove"
+                                        onClick={() => patch(a)}
+                                      >
+                                        <X size={13} />
+                                      </button>
+                                    </>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+                          ))}
+                        </div>
                         {canDrop && (
                           <button
-                            className={
-                              "sc-add no-print" + (gap > 0 ? " gap" : "")
-                            }
+                            className="sc-slot-target no-print"
+                            tabIndex={pick ? 0 : -1}
                             aria-label={d + " " + label(n, sites) + " add"}
                             onClick={() =>
                               pick
                                 ? place(destination)
                                 : setError("Select a person or shift first.")
                             }
-                          >
-                            +
-                          </button>
+                          />
                         )}
                         {readOnly && gap > 0 && <small>{gap} open</small>}
                       </td>
@@ -390,6 +394,15 @@ export function Board({ week: w, change, readOnly }: Props) {
   );
 }
 
+// Choose contrasting text even when a nest has a custom dark color.
+function matrixInk(hex: string) {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.179 ? "#000" : "#fff";
+}
+
 export function Matrix({ week: w }: { week: Week }) {
   return (
     <div className="sc-scroll">
@@ -412,21 +425,32 @@ export function Matrix({ week: w }: { week: Week }) {
                 const n =
                   a &&
                   (d ? w.plan.needs : w.priorNeeds).find((s) => same(a, s));
+                if (!a || !n) {
+                  const unknown = !d && !w.priorNeeds.length;
+                  return (
+                    <td key={d} className={unknown ? "sc-unknown" : "sc-off"}>
+                      {unknown ? "Unknown" : "Off"}
+                    </td>
+                  );
+                }
+                const site = w.sites.find((v) => v.id === a.nest);
+                const pair = n.pair && w.sites.find((v) => v.id === n.pair);
+                const color = site?.color ?? colors[a.kind] ?? colors.SUPPORT;
                 return (
-                  <td key={d}>
-                    {a && n ? (
+                  <td
+                    key={d}
+                    style={{ backgroundColor: color, color: matrixInk(color) }}
+                  >
+                    {site ? (
                       <>
-                        {label(a, w.sites)}
-                        {n.pair
-                          ? " + " + w.sites.find((v) => v.id === n.pair)?.name
-                          : ""}
-                        {a.shadow ? " (shadow)" : ""}
+                        {site.name}
+                        {pair ? " + " + pair.name : ""}
+                        <strong>{a.kind}</strong>
                       </>
                     ) : (
-                      <small>
-                        {!d && !w.priorNeeds.length ? "Unknown" : "Off"}
-                      </small>
+                      label(a, w.sites)
                     )}
+                    {a.shadow && <span> (shadow)</span>}
                   </td>
                 );
               })}

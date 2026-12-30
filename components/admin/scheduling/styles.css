@@ -289,8 +289,27 @@
 .sc-table.matrix {
   min-width: 1130px;
 }
+.sc-table.matrix th,
 .sc-table.matrix td {
-  padding: 9px;
+  text-align: center;
+  vertical-align: middle;
+}
+.sc-table.matrix td {
+  padding: 7px 4px;
+  line-height: 1.2;
+}
+.sc-table.matrix strong {
+  display: block;
+  font-size: 0.92em;
+  letter-spacing: 0.04em;
+}
+.sc-table.matrix .sc-off {
+  background: #d4dae2;
+  color: #334155;
+}
+.sc-table.matrix .sc-unknown {
+  background: #eef2f6;
+  color: #475569;
 }
 .sc-table small {
   display: block;
@@ -343,18 +362,43 @@
   padding: 3px;
   color: var(--soft);
 }
-.sc-table button.sc-add {
-  font-size: 12px;
-  border: 1px dashed #597080;
-  background: transparent;
-  color: var(--soft);
-  width: 100%;
+.sc-table td[data-slot] {
+  position: relative;
+  height: 1px;
   padding: 3px;
-  min-height: 24px;
 }
-.sc-table button.gap {
-  color: #ffc6a9;
-  border-color: #be855e;
+[data-slot] .sc-assignments {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-height: 48px;
+}
+[data-slot] .sc-shift {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  margin: 0;
+}
+[data-slot] .sc-name {
+  flex: 1;
+}
+.scheduler .sc-table button.sc-slot-target {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+}
+.sc-table .sc-slot-target:focus-visible {
+  outline-offset: -3px;
+}
+[data-slot] .sc-tools button,
+[data-slot]:not([data-adding]) .sc-name {
+  position: relative;
+  z-index: 1;
 }
 .sc-paper {
   display: none;
@@ -544,7 +588,8 @@
     padding: 6px 9px;
     margin: 6px 0;
   }
-  .sc-paper .matrix tbody tr:nth-child(even) {
-    background: #ecf3f8;
+  .sc-paper .matrix td {
+    padding: 3px;
+    line-height: 1.1;
   }
 }
