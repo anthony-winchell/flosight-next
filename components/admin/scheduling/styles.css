@@ -234,6 +234,19 @@
   min-height: 30px;
   padding: 6px 9px;
 }
+.scheduler .sc-roster button.sc-full {
+  background: #166534;
+  border-color: #4ade80;
+  color: white;
+}
+.sc-roster .sc-full small {
+  color: #dcfce7;
+}
+.scheduler .sc-roster button.sc-full:hover,
+.scheduler .sc-roster button.sc-full[aria-pressed="true"] {
+  background: #15803d;
+  border-color: white;
+}
 .sc-scroll {
   overflow: auto;
   border: 1px solid var(--line);
@@ -486,9 +499,6 @@
   .sc-paper .sc-table th:first-child {
     width: 12%;
   }
-  .sc-paper .matrix th:last-child {
-    width: 5.5%;
-  }
 }
 @media (min-width: 768px) {
   .sc-table tbody th:first-child {
@@ -527,9 +537,6 @@
   .sc-paper .sc-shift .sc-name {
     font-size: 8.5pt;
     line-height: 1.15;
-  }
-  .sc-paper .matrix th:last-child {
-    width: 6.5%;
   }
   .sc-paper h3 {
     background: #173652;

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import {
   days,
+  supportExtra,
   nameOf,
   time,
   label,
@@ -132,11 +133,18 @@ export function Coverage({ week: w, change }: Props) {
   const [day, setDay] = useState(1);
   const { plan } = w;
   function patch(n: Need, fields: Partial<Need>) {
+    const extra = supportExtra(plan, n);
     const next = { ...n, ...fields };
+    const retained = Math.min(extra?.count ?? 0, next.count);
+    if (fields.count !== undefined) next.count -= retained;
     change({
       ...plan,
       needs: plan.needs.map((old) => {
         if (old === n) return next;
+        if (old === extra)
+          return fields.count !== undefined
+            ? { ...old, count: retained }
+            : { ...old, ...fields };
         if (
           fields.pair &&
           old.day === day &&
@@ -162,7 +170,7 @@ export function Coverage({ week: w, change }: Props) {
       <h2>Daily coverage</h2>
       <p className="hint">
         Set required headcount and local start times. Zero closes a nest shift.
-        Support rows allow extra on-call assignments. Pairing two openings uses
+        GSO support allows extra on-call assignments. Pairing two openings uses
         one employee and one eight-hour shift. Confirm all defaults before
         publishing.
       </p>
@@ -199,7 +207,7 @@ export function Coverage({ week: w, change }: Props) {
                     min={0}
                     max={20}
                     disabled={!!n.pair}
-                    value={n.count}
+                    value={n.count + (supportExtra(plan, n)?.count ?? 0)}
                     onChange={(e) =>
                       patch(n, { count: Number(e.target.value) })
                     }

@@ -101,9 +101,7 @@ export function label(s: Slot, sites: Nest[]) {
     ? site.name + (s.kind === "OPEN" ? " · Open" : " · Close")
     : s.kind === "T2"
       ? "T2"
-      : s.kind === "HAINES"
-        ? "Haines support"
-        : "GSO support";
+      : "GSO support";
 }
 export function move(
   plan: Plan,
@@ -135,4 +133,29 @@ export function move(
     remaining.push(s);
   }
   return remaining;
+}
+
+// Older weeks have two support slots. Preserve their identities for saved locks and swaps.
+export function supportExtra(plan: Plan, n: Need) {
+  return n.kind === "SUPPORT"
+    ? plan.needs.find((v) => v.day === n.day && v.kind === "HAINES")
+    : undefined;
+}
+export function boardCell(plan: Plan, n: Need) {
+  const extra = supportExtra(plan, n);
+  const assigned = plan.shifts.filter(
+    (a) => same(a, n) || (extra && same(a, extra)),
+  );
+  const missing = (slot: Need) =>
+    Math.max(
+      0,
+      slot.count - assigned.filter((a) => same(a, slot) && !a.shadow).length,
+    );
+  const extraGap = extra ? missing(extra) : 0;
+  return {
+    assigned,
+    extra,
+    gap: missing(n) + extraGap,
+    destination: extra && extraGap ? extra : n,
+  };
 }

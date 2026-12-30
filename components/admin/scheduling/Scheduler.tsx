@@ -486,7 +486,10 @@ export default function Scheduler() {
             )}
             {[...blocking, ...warnings].map((i, k) => (
               <div className={i.blocking ? "sc-block" : ""} key={k}>
-                {i.message}
+                {i.message.replace(
+                  /\b((?:Mon|Tue|Wed|Thu|Fri|Sat|Sun) )HAINES\b/g,
+                  "$1GSO support",
+                )}
               </div>
             ))}
           </details>

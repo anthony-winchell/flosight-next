@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Lock, Unlock, X } from "lucide-react";
 import {
   days,
+  boardCell,
   shortDate,
   nameOf,
   time,
@@ -11,6 +12,7 @@ import {
   type Plan,
   type Week,
   type Shift,
+  type Slot,
   type Need,
   type Employee,
 } from "@/lib/scheduling";
@@ -19,7 +21,6 @@ type Props = { week: Week; change: (p: Plan) => void; readOnly: boolean };
 type Pick = { employee: number; from: Shift | null };
 const colors: Record<string, string> = {
   T2: "#c5d8ec",
-  HAINES: "#ffe990",
   SUPPORT: "#85dad5",
 };
 const hours = (w: Week, id: number) =>
@@ -40,7 +41,6 @@ function dateRow(w: Week) {
   ));
 }
 export function rows(w: Week) {
-  const order = ["T2", "OPEN", "CLOSE", "HAINES", "SUPPORT"];
   const score = (n: Need) =>
     n.nest
       ? 10 +
@@ -48,9 +48,9 @@ export function rows(w: Week) {
         (n.kind === "CLOSE" ? 1 : 0)
       : n.kind === "T2"
         ? 0
-        : 10000 + order.indexOf(n.kind);
+        : 10000;
   return w.plan.needs
-    .filter((n) => n.day === 1)
+    .filter((n) => n.day === 1 && n.kind !== "HAINES")
     .sort((a, b) => score(a) - score(b));
 }
 export function Board({ week: w, change, readOnly }: Props) {
@@ -64,7 +64,7 @@ export function Board({ week: w, change, readOnly }: Props) {
     setError("");
     setPick(p);
   }
-  function place(n: Need, swap?: Shift) {
+  function place(n: Slot, swap?: Shift) {
     if (readOnly || !pick) return;
     if (swap === pick.from) {
       select(null);
@@ -118,24 +118,32 @@ export function Board({ week: w, change, readOnly }: Props) {
                   e.active &&
                   nameOf(e).toLowerCase().includes(query.toLowerCase()),
               )
-              .map((e) => (
-                <button
-                  key={e.id}
-                  draggable
-                  aria-pressed={pick?.employee === e.id && !pick.from}
-                  onDragStart={(event) => {
-                    event.dataTransfer.setData("text/plain", String(e.id));
-                    select({ employee: e.id, from: null });
-                  }}
-                  onClick={() => select({ employee: e.id, from: null })}
-                >
-                  {nameOf(e)}
-                  {e.role === "T2" ? " · T2" : e.isTraining ? " · Trainee" : ""}
-                  <small>
-                    {hours(w, e.id)}/{target(w, e)}h
-                  </small>
-                </button>
-              ))}
+              .map((e) => {
+                const total = hours(w, e.id);
+                return (
+                  <button
+                    className={total >= 40 ? "sc-full" : undefined}
+                    key={e.id}
+                    draggable
+                    aria-pressed={pick?.employee === e.id && !pick.from}
+                    onDragStart={(event) => {
+                      event.dataTransfer.setData("text/plain", String(e.id));
+                      select({ employee: e.id, from: null });
+                    }}
+                    onClick={() => select({ employee: e.id, from: null })}
+                  >
+                    {nameOf(e)}
+                    {e.role === "T2"
+                      ? " · T2"
+                      : e.isTraining
+                        ? " · Trainee"
+                        : ""}
+                    <small>
+                      {total}/{target(w, e)}h
+                    </small>
+                  </button>
+                );
+              })}
           </div>
           <p className="hint">
             {noStaff
@@ -183,9 +191,10 @@ export function Board({ week: w, change, readOnly }: Props) {
                         n.nest > 0 &&
                         n.kind === "OPEN",
                     );
-                    const assigned = plan.shifts.filter((a) => same(a, n));
-                    const gap =
-                      n.count - assigned.filter((a) => !a.shadow).length;
+                    const { assigned, gap, destination, extra } = boardCell(
+                      plan,
+                      n,
+                    );
                     const closed = !n.count && (n.nest > 0 || n.kind === "T2");
                     const paired = sites.find(
                       (s) => s.id === (cover?.nest || n.pair),
@@ -236,16 +245,13 @@ export function Board({ week: w, change, readOnly }: Props) {
                         }}
                         onDrop={(e) => {
                           e.preventDefault();
-                          if (canDrop) place(n);
+                          if (canDrop) place(destination);
                         }}
                       >
                         {paired && <small>Dual · {paired.name}</small>}
-                        {!closed && (n.count > 0 || assigned.length > 0) && (
+                        {!closed && (gap > 0 || assigned.length > 0) && (
                           <small>
                             {time(n.start)}–{time(n.start + 480)}
-                            {n.end < n.start + 480 && (
-                              <> · Admin {time(n.end)}</>
-                            )}
                           </small>
                         )}
                         {closed && !paired && <small>Closed</small>}
@@ -263,7 +269,7 @@ export function Board({ week: w, change, readOnly }: Props) {
                               if (pick?.from) {
                                 e.stopPropagation();
                                 e.preventDefault();
-                                place(n, a);
+                                place(a, a);
                               }
                             }}
                           >
@@ -280,12 +286,20 @@ export function Board({ week: w, change, readOnly }: Props) {
                               }}
                               onClick={() =>
                                 pick?.from
-                                  ? place(n, a)
+                                  ? place(a, a)
                                   : select({ employee: a.employee, from: a })
                               }
                             >
                               {nameOf(person(a.employee))}
                               {a.shadow ? " · Shadow" : ""}
+                              {extra &&
+                                same(extra, a) &&
+                                extra.start !== n.start && (
+                                  <small>
+                                    {time(extra.start)}–
+                                    {time(extra.start + 480)}
+                                  </small>
+                                )}
                             </button>
                             {!readOnly && (
                               <div className="sc-tools no-print">
@@ -332,11 +346,11 @@ export function Board({ week: w, change, readOnly }: Props) {
                             aria-label={d + " " + label(n, sites) + " add"}
                             onClick={() =>
                               pick
-                                ? place(n)
+                                ? place(destination)
                                 : setError("Select a person or shift first.")
                             }
                           >
-                            {gap > 0 ? "+" + gap + " open" : "+"}
+                            +
                           </button>
                         )}
                         {readOnly && gap > 0 && <small>{gap} open</small>}
@@ -367,8 +381,7 @@ export function Board({ week: w, change, readOnly }: Props) {
         </table>
       </div>
       <p className="hint">
-        Local time · 8 hours including admin. Admin starts at the time shown
-        after each shift. Dual openings count once.{" "}
+        Local time · Dual openings count once.{" "}
         {readOnly
           ? ""
           : "S marks a shadow. Locks keep assignments during generation."}
@@ -386,7 +399,6 @@ export function Matrix({ week: w }: { week: Week }) {
             <th>Employee</th>
             <th>Prior Sun</th>
             {dateRow(w)}
-            <th>Hours</th>
           </tr>
         </thead>
         <tbody>
@@ -409,9 +421,6 @@ export function Matrix({ week: w }: { week: Week }) {
                           ? " + " + w.sites.find((v) => v.id === n.pair)?.name
                           : ""}
                         {a.shadow ? " (shadow)" : ""}
-                        <small>
-                          {time(n.start)}–{time(n.start + 480)}
-                        </small>
                       </>
                     ) : (
                       <small>
@@ -421,9 +430,6 @@ export function Matrix({ week: w }: { week: Week }) {
                   </td>
                 );
               })}
-              <td>
-                {hours(w, e.id)}/{target(w, e)}
-              </td>
             </tr>
           ))}
         </tbody>
