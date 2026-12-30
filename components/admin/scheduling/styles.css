@@ -593,3 +593,21 @@
     line-height: 1.1;
   }
 }
+
+.sc-leave td {
+  background: #e4ad4220;
+}
+.sc-leave-name {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px;
+}
+.sc-table.matrix .sc-unpaid {
+  background: #ffe6ab;
+  color: #513300;
+  font-weight: 600;
+}
+.sc-table .closed small {
+  font-weight: 600;
+}

@@ -27,6 +27,7 @@ export type Pref = {
 };
 export type Rule = {
   employee: number;
+  unpaid?: number[];
   off: number[] | null;
   wish: number[] | null;
   hours: number | null;
@@ -36,6 +37,7 @@ export type Rule = {
 };
 export type Slot = { day: number; kind: string; nest: number };
 export type Need = Slot & {
+  reopenCount?: number;
   count: number;
   start: number;
   end: number;
@@ -63,6 +65,7 @@ export type Week = Header & {
   people: Employee[];
   sites: Nest[];
   preferences: Pref[];
+  priorUnpaid?: number[];
   prior: Shift[];
   priorNeeds: Need[];
   plan: Plan;
@@ -126,6 +129,8 @@ export function move(
   if (swap && from)
     steps.push({ ...from, employee: swap.employee, shadow: swap.shadow });
   for (const s of steps) {
+    if (unpaidDays(plan, s.employee).includes(s.day))
+      throw Error("Remove the unpaid day before assigning work.");
     if (remaining.some((a) => a.employee === s.employee && a.day === s.day))
       throw Error(
         "Already scheduled that day. Move the existing shift instead.",
@@ -157,5 +162,79 @@ export function boardCell(plan: Plan, n: Need) {
     extra,
     gap: missing(n) + extraGap,
     destination: extra && extraGap ? extra : n,
+  };
+}
+
+export const unpaidDays = (plan: Plan, id: number) =>
+  plan.rules.find((r) => r.employee === id)?.unpaid ?? [];
+
+export function crewHours(plan: Plan, crew: Employee[]) {
+  return crew
+    .map((employee) => {
+      const unpaid = 8 * unpaidDays(plan, employee.id).length;
+      const worked =
+        8 * plan.shifts.filter((a) => a.employee === employee.id).length;
+      return { employee, unpaid, worked, total: worked + unpaid };
+    })
+    .sort((a, b) => Number(b.total >= 40) - Number(a.total >= 40));
+}
+
+export function defaultRule(employee: number): Rule {
+  return {
+    employee,
+    off: [],
+    wish: null,
+    hours: null,
+    weekend: false,
+    quick: false,
+    note: "",
+  };
+}
+export function setUnpaid(
+  plan: Plan,
+  employee: number,
+  day: number,
+  add: boolean,
+): Plan {
+  const current = plan.rules.find((r) => r.employee === employee);
+  const days = unpaidDays(plan, employee);
+  if (add && plan.shifts.some((s) => s.employee === employee && s.day === day))
+    throw Error(
+      "Move or remove the existing shift before adding unpaid leave.",
+    );
+  if (days.includes(day) === add) return plan;
+  const rule = current ?? defaultRule(employee);
+  const unpaid = add
+    ? [...days, day].sort((a, b) => a - b)
+    : days.filter((d) => d !== day);
+  return {
+    ...plan,
+    rules: [...plan.rules.filter((r) => r !== current), { ...rule, unpaid }],
+  };
+}
+
+export function toggleNestDay(plan: Plan, nest: number, day: number): Plan {
+  const matches = (n: Slot) => n.nest === nest && n.day === day;
+  const cells = plan.needs.filter(matches);
+  if (!nest || cells.length !== 2)
+    throw Error("Select a nest with both shifts.");
+  const closed = cells.every((n) => n.count === 0);
+  if (
+    plan.needs.some(
+      (n) => n.day === day && (n.pair === nest || (n.nest === nest && n.pair)),
+    )
+  )
+    throw Error("Remove the dual opening first.");
+  if (!closed && plan.shifts.some(matches))
+    throw Error("Move or remove this nest’s assignments first.");
+  return {
+    ...plan,
+    needs: plan.needs.map((n) =>
+      !matches(n)
+        ? n
+        : closed
+          ? { ...n, count: n.reopenCount ?? 1, reopenCount: undefined }
+          : { ...n, count: 0, reopenCount: n.count },
+    ),
   };
 }

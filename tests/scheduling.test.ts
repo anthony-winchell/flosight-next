@@ -2,6 +2,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   monday,
+  crewHours,
+  setUnpaid,
+  toggleNestDay,
+  type Employee,
   boardCell,
   label,
   dateAt,
@@ -62,4 +66,61 @@ test("one support cell preserves legacy staff, locks and uncovered positions", (
   assert.equal(boardCell(week, support).assigned.length, 2);
   week.shifts.shift();
   assert.equal(boardCell(week, support).destination, legacy);
+});
+
+test("unpaid credit moves a 40-hour employee to the front without changing work", () => {
+  const crew = [2, 1, 3].map((id) => ({ id }) as Employee);
+  const p = { ...plan, shifts: [1, 2, 3, 4].map((day) => ({ ...a, day })) };
+  const leave = setUnpaid(p, 1, 5, true);
+  assert.deepEqual(crewHours(leave, crew)[0], {
+    employee: crew[1],
+    worked: 32,
+    unpaid: 8,
+    total: 40,
+  });
+  assert.equal(
+    crewHours(setUnpaid(leave, 1, 5, false), crew)[0].employee.id,
+    2,
+  );
+  assert.equal(leave.shifts, p.shifts);
+  assert.throws(() => move(leave, 1, null, { ...a, day: 5 }), /unpaid/);
+  assert.throws(() => setUnpaid(p, 1, 1, true), /existing shift/);
+});
+test("day closure restores custom counts, leaves Tuesday alone and protects assigned or paired nests", () => {
+  const open = {
+    day: 1,
+    nest: 1,
+    kind: "OPEN",
+    count: 2,
+    start: 450,
+    end: 870,
+    pair: 0,
+  };
+  const p = {
+    ...plan,
+    shifts: [],
+    needs: [open, { ...open, kind: "CLOSE", count: 1 }, { ...open, day: 2 }],
+  };
+  const closed = toggleNestDay(p, 1, 1);
+  assert.deepEqual(
+    closed.needs.map((n) => n.count),
+    [0, 0, 2],
+  );
+  assert.deepEqual(
+    toggleNestDay(closed, 1, 1).needs.map((n) => n.count),
+    [2, 1, 2],
+  );
+  assert.throws(
+    () => toggleNestDay({ ...p, shifts: [a] }, 1, 1),
+    /assignments/,
+  );
+  assert.throws(
+    () =>
+      toggleNestDay(
+        { ...p, needs: [...p.needs, { ...open, nest: 2, pair: 1 }] },
+        1,
+        1,
+      ),
+    /dual/,
+  );
 });

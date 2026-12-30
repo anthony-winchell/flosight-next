@@ -3,6 +3,9 @@ import { Lock, Unlock, X } from "lucide-react";
 import {
   days,
   boardCell,
+  crewHours,
+  setUnpaid,
+  unpaidDays,
   shortDate,
   nameOf,
   time,
@@ -23,13 +26,14 @@ const colors: Record<string, string> = {
   T2: "#c5d8ec",
   SUPPORT: "#85dad5",
 };
-const hours = (w: Week, id: number) =>
-  8 * w.plan.shifts.filter((a) => a.employee === id).length;
 const target = (w: Week, e: Employee) =>
   w.plan.rules.find((r) => r.employee === e.id)?.hours ?? e.weeklyHours;
 export function roster(w: Week) {
   return w.people.filter(
-    (e) => e.active || w.plan.shifts.some((a) => a.employee === e.id),
+    (e) =>
+      e.active ||
+      unpaidDays(w.plan, e.id).length > 0 ||
+      w.plan.shifts.some((a) => a.employee === e.id),
   );
 }
 function dateRow(w: Week) {
@@ -80,6 +84,20 @@ export function Board({ week: w, change, readOnly }: Props) {
       setError((e as Error).message);
     }
   }
+  function leave(day: number, remove?: number) {
+    if (readOnly) return;
+    const id = remove ?? pick?.employee;
+    if (id === undefined || (remove === undefined && pick?.from)) {
+      setError("Select a name from the crew list to assign an unpaid day.");
+      return;
+    }
+    try {
+      change(setUnpaid(plan, id, day, remove === undefined));
+      select(null);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
   function patch(a: Shift, next?: Shift) {
     select(null);
     change({
@@ -112,38 +130,35 @@ export function Board({ week: w, change, readOnly }: Props) {
             )}
           </div>
           <div className="sc-roster">
-            {crew
-              .filter(
+            {crewHours(
+              plan,
+              crew.filter(
                 (e) =>
                   e.active &&
                   nameOf(e).toLowerCase().includes(query.toLowerCase()),
-              )
-              .map((e) => {
-                const total = hours(w, e.id);
-                return (
-                  <button
-                    className={total >= 40 ? "sc-full" : undefined}
-                    key={e.id}
-                    draggable
-                    aria-pressed={pick?.employee === e.id && !pick.from}
-                    onDragStart={(event) => {
-                      event.dataTransfer.setData("text/plain", String(e.id));
-                      select({ employee: e.id, from: null });
-                    }}
-                    onClick={() => select({ employee: e.id, from: null })}
-                  >
-                    {nameOf(e)}
-                    {e.role === "T2"
-                      ? " · T2"
-                      : e.isTraining
-                        ? " · Trainee"
-                        : ""}
-                    <small>
-                      {total}/{target(w, e)}h
-                    </small>
-                  </button>
-                );
-              })}
+              ),
+            ).map(({ employee: e, total, worked, unpaid }) => {
+              return (
+                <button
+                  className={total >= 40 ? "sc-full" : undefined}
+                  key={e.id}
+                  draggable
+                  aria-pressed={pick?.employee === e.id && !pick.from}
+                  onDragStart={(event) => {
+                    event.dataTransfer.setData("text/plain", String(e.id));
+                    select({ employee: e.id, from: null });
+                  }}
+                  onClick={() => select({ employee: e.id, from: null })}
+                >
+                  {nameOf(e)}
+                  {e.role === "T2" ? " · T2" : e.isTraining ? " · Trainee" : ""}
+                  <small>
+                    {total}/{target(w, e)}h
+                    {unpaid > 0 && ` · ${worked} worked + ${unpaid} unpaid`}
+                  </small>
+                </button>
+              );
+            })}
           </div>
           <p className="hint">
             {noStaff
@@ -201,9 +216,10 @@ export function Board({ week: w, change, readOnly }: Props) {
                     );
                     const absent =
                       pick &&
-                      plan.rules
-                        .find((r) => r.employee === pick.employee)
-                        ?.off?.includes(n.day);
+                      (unpaidDays(plan, pick.employee).includes(n.day) ||
+                        plan.rules
+                          .find((r) => r.employee === pick.employee)
+                          ?.off?.includes(n.day));
                     const unqualified =
                       pick &&
                       ((n.kind === "T2" &&
@@ -364,6 +380,52 @@ export function Board({ week: w, change, readOnly }: Props) {
                 </tr>
               );
             })}
+            {(!readOnly || plan.rules.some((r) => r.unpaid?.length)) && (
+              <tr className="sc-leave">
+                <th>Unpaid{!readOnly && <small>8h toward target</small>}</th>
+                {days.map((day, i) => (
+                  <td
+                    key={day}
+                    data-slot={!readOnly || undefined}
+                    onDragOver={(ev) => {
+                      if (!readOnly && pick && !pick.from) ev.preventDefault();
+                    }}
+                    onDrop={(ev) => {
+                      ev.preventDefault();
+                      leave(i + 1);
+                    }}
+                  >
+                    <div className="sc-assignments">
+                      {crew
+                        .filter((e) => unpaidDays(plan, e.id).includes(i + 1))
+                        .map((e) => (
+                          <div className="sc-leave-name" key={e.id}>
+                            {nameOf(e)}
+                            {!readOnly && (
+                              <div className="sc-tools">
+                                <button
+                                  aria-label={`Remove ${day} unpaid day for ${nameOf(e)}`}
+                                  onClick={() => leave(i + 1, e.id)}
+                                >
+                                  <X size={13} />
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                    </div>
+                    {!readOnly && (
+                      <button
+                        className="sc-slot-target no-print"
+                        tabIndex={pick ? 0 : -1}
+                        aria-label={day + " Unpaid add"}
+                        onClick={() => leave(i + 1)}
+                      />
+                    )}
+                  </td>
+                ))}
+              </tr>
+            )}
             <tr>
               <th>Off</th>
               {days.map((day, i) => (
@@ -371,6 +433,7 @@ export function Board({ week: w, change, readOnly }: Props) {
                   {crew
                     .filter(
                       (e) =>
+                        !unpaidDays(plan, e.id).includes(i + 1) &&
                         !plan.shifts.some(
                           (a) => a.day === i + 1 && a.employee === e.id,
                         ),
@@ -426,6 +489,16 @@ export function Matrix({ week: w }: { week: Week }) {
                   a &&
                   (d ? w.plan.needs : w.priorNeeds).find((s) => same(a, s));
                 if (!a || !n) {
+                  if (
+                    d
+                      ? unpaidDays(w.plan, e.id).includes(d)
+                      : w.priorUnpaid?.includes(e.id)
+                  )
+                    return (
+                      <td key={d} className="sc-unpaid">
+                        Unpaid
+                      </td>
+                    );
                   const unknown = !d && !w.priorNeeds.length;
                   return (
                     <td key={d} className={unknown ? "sc-unknown" : "sc-off"}>

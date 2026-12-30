@@ -2,6 +2,9 @@ import { useState } from "react";
 import {
   days,
   supportExtra,
+  toggleNestDay,
+  defaultRule,
+  setUnpaid,
   nameOf,
   time,
   label,
@@ -30,18 +33,13 @@ export function Requests({ week: w, change }: Props) {
       <h2>Requests & exceptions</h2>
       <p className="hint">
         These settings apply this week only. Approved days off block work.
+        Unpaid days also credit eight hours toward the weekly target.
         Preferences guide generation. Record the reason for exceptions.
       </p>
       {roster(w).map((e) => {
-        const r = plan.rules.find((v) => v.employee === e.id) ?? {
-          employee: e.id,
-          off: [],
-          wish: null,
-          hours: null,
-          weekend: false,
-          quick: false,
-          note: "",
-        };
+        const r =
+          plan.rules.find((v) => v.employee === e.id) ?? defaultRule(e.id);
+        const unpaid = r.unpaid ?? [];
         const patch = (fields: Partial<Rule>) =>
           change({
             ...plan,
@@ -57,6 +55,8 @@ export function Requests({ week: w, change }: Props) {
               {r.off?.length
                 ? "· Off " + r.off.map((d) => days[d - 1]).join(", ")
                 : ""}
+              {unpaid.length > 0 &&
+                " · Unpaid " + unpaid.map((d) => days[d - 1]).join(", ")}
               {w.missed[e.id]
                 ? " · " + w.missed[e.id] + " missed last week"
                 : ""}
@@ -67,6 +67,35 @@ export function Requests({ week: w, change }: Props) {
                 selected={r.off ?? []}
                 onChange={(off) => patch({ off })}
               />
+              <fieldset>
+                <legend>Unpaid days · 8h each</legend>
+                <div className="sc-days">
+                  {days.map((day, i) => {
+                    const assigned = plan.shifts.some(
+                      (a) => a.employee === e.id && a.day === i + 1,
+                    );
+                    const selected = unpaid.includes(i + 1);
+                    return (
+                      <button
+                        key={day}
+                        type="button"
+                        aria-pressed={selected}
+                        disabled={assigned && !selected}
+                        title={
+                          assigned
+                            ? "Move or remove the assigned shift first"
+                            : undefined
+                        }
+                        onClick={() =>
+                          change(setUnpaid(plan, e.id, i + 1, !selected))
+                        }
+                      >
+                        {day}
+                      </button>
+                    );
+                  })}
+                </div>
+              </fieldset>
               Preferred days off
               <DayPicker
                 selected={r.wish ?? e.preferredDaysOff}
@@ -116,7 +145,13 @@ export function Requests({ week: w, change }: Props) {
                 onClick={() =>
                   change({
                     ...plan,
-                    rules: plan.rules.filter((v) => v.employee !== e.id),
+                    rules: plan.rules.flatMap((v) =>
+                      v.employee !== e.id
+                        ? [v]
+                        : v.unpaid?.length
+                          ? [{ ...defaultRule(e.id), unpaid }]
+                          : [],
+                    ),
                   })
                 }
               >
@@ -131,6 +166,7 @@ export function Requests({ week: w, change }: Props) {
 }
 export function Coverage({ week: w, change }: Props) {
   const [day, setDay] = useState(1);
+  const [closureError, setClosureError] = useState("");
   const { plan } = w;
   function patch(n: Need, fields: Partial<Need>) {
     const extra = supportExtra(plan, n);
@@ -179,12 +215,44 @@ export function Coverage({ week: w, change }: Props) {
           <button
             key={d}
             aria-pressed={day === i + 1}
-            onClick={() => setDay(i + 1)}
+            onClick={() => {
+              setClosureError("");
+              setDay(i + 1);
+            }}
           >
             {d}
           </button>
         ))}
       </div>
+      <div className="sc-days">
+        {rows(w)
+          .filter((row) => row.kind === "OPEN")
+          .map((row) => {
+            const nest = row.nest;
+            const name = w.sites.find((s) => s.id === nest)?.name;
+            const closed =
+              plan.needs
+                .filter((n) => n.day === day && n.nest === nest)
+                .every((n) => !n.count) &&
+              !plan.needs.some((n) => n.day === day && n.pair === nest);
+            return (
+              <button
+                key={nest}
+                onClick={() => {
+                  try {
+                    change(toggleNestDay(plan, nest, day));
+                    setClosureError("");
+                  } catch (e) {
+                    setClosureError((e as Error).message);
+                  }
+                }}
+              >
+                {closed ? "Reopen" : "Close"} {name} for {days[day - 1]}
+              </button>
+            );
+          })}
+      </div>
+      {closureError && <p role="alert">{closureError}</p>}
       {rows(w).map((row) => {
         const n = plan.needs.find(
           (v) => v.kind === row.kind && v.day === day && v.nest === row.nest,
@@ -196,7 +264,9 @@ export function Coverage({ week: w, change }: Props) {
         return (
           <div className="sc-line" key={n.kind + n.nest}>
             <b>{label(n, w.sites)}</b>
-            {paired ? (
+            {n.reopenCount != null ? (
+              "Closed for the day"
+            ) : paired ? (
               "Covered by " + label(paired, w.sites)
             ) : (
               <>
@@ -264,6 +334,12 @@ export function Coverage({ week: w, change }: Props) {
                           (s) =>
                             s.active &&
                             s.id !== n.nest &&
+                            !plan.needs.some(
+                              (v) =>
+                                v.day === day &&
+                                v.nest === s.id &&
+                                v.reopenCount != null,
+                            ) &&
                             !plan.needs.some(
                               (v) =>
                                 v.day === day &&
