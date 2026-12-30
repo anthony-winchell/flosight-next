@@ -1,0 +1,543 @@
+.scheduler {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  --line: #39505f;
+  --soft: #b2c5d1;
+  --accent: #91dfd0;
+  font-size: 15px;
+}
+.scheduler h1 {
+  font-size: clamp(28px, 3vw, 38px);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+}
+.scheduler h2 {
+  font-size: 23px;
+  font-weight: 600;
+}
+.scheduler h3 {
+  font-size: 18px;
+  font-weight: 600;
+}
+.scheduler .eyebrow {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+.sc-bar,
+.sc-actions,
+.sc-line,
+.sc-tabs,
+.sc-days,
+.sc-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.sc-bar {
+  justify-content: space-between;
+  gap: 12px;
+}
+.sc-panel,
+.sc-picker,
+.sc-checks {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 18px;
+}
+.sc-picker {
+  margin-bottom: 12px;
+  padding: 12px 15px;
+}
+.scheduler .hint,
+.sc-line span,
+.scheduler small {
+  color: var(--soft);
+}
+.scheduler .hint {
+  font-size: 14px;
+  margin-top: 6px;
+}
+.scheduler button,
+.scheduler input:not([type="checkbox"]),
+.scheduler select,
+.scheduler textarea {
+  border: 1px solid var(--line);
+  background: #13202a;
+  border-radius: 8px;
+  padding: 8px 12px;
+  min-height: 36px;
+  color: inherit;
+  max-width: 100%;
+  font: inherit;
+  font-size: 14px;
+  color-scheme: dark;
+}
+.scheduler button {
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-weight: 500;
+  line-height: 1.2;
+}
+.scheduler button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.scheduler button:hover:enabled,
+.scheduler button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: #224449;
+  color: white;
+}
+.scheduler button.primary {
+  background: #be362d;
+  border-color: #e05749;
+  color: white;
+}
+.scheduler button.primary:hover {
+  background: #a32b25;
+  border-color: #ffb0aa;
+}
+.scheduler :focus-visible {
+  outline: 2px solid #8fe8dd;
+  outline-offset: 2px;
+}
+.sc-tabs,
+.sc-days {
+  gap: 3px;
+  border: 1px solid var(--line);
+  padding: 4px;
+  border-radius: 11px;
+  width: fit-content;
+}
+.sc-tabs button,
+.sc-days button {
+  background: transparent;
+  border: 1px solid transparent;
+  min-height: 30px;
+  padding: 6px 10px;
+}
+.sc-line {
+  border-top: 1px solid var(--line);
+  padding: 14px 0;
+  margin-top: 10px;
+}
+.sc-line b {
+  flex: 1;
+  min-width: 120px;
+}
+.sc-line i {
+  height: 15px;
+  width: 15px;
+  border-radius: 5px;
+}
+.sc-form {
+  display: grid;
+  gap: 15px;
+  max-width: 920px;
+}
+.sc-form summary,
+.sc-checks summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+.sc-form details {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+.sc-form details .sc-form {
+  padding: 16px 0;
+}
+.scheduler label:has(input:not([type="checkbox"]), select, textarea) {
+  display: grid;
+  gap: 5px;
+  font-size: 14px;
+}
+.scheduler input[type="checkbox"] {
+  accent-color: #409985;
+  margin-right: 4px;
+}
+.scheduler input[type="number"] {
+  width: 105px;
+}
+.scheduler input[type="color"] {
+  width: 120px;
+  padding: 3px;
+}
+.scheduler textarea {
+  width: 100%;
+  min-height: 75px;
+}
+.sc-fields {
+  display: grid;
+  gap: 15px;
+  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+}
+.sc-badge {
+  color: var(--accent);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  font-size: 12px;
+  text-transform: uppercase;
+}
+.sc-checks {
+  font-size: 14px;
+  padding: 12px 16px;
+  max-height: 250px;
+  overflow: auto;
+}
+.sc-checks div,
+.sc-checks p {
+  padding: 5px 0;
+  border-top: 1px solid var(--line);
+  margin-top: 5px;
+}
+.sc-block,
+.scheduler [role="alert"] {
+  color: #ffb6a9;
+}
+.scheduler [role="alert"] {
+  background: #432729;
+  border-radius: 10px;
+  padding: 10px;
+}
+.sc-loading {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  padding: 10px;
+  background: var(--card);
+  z-index: 10;
+}
+.sc-roster {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  max-height: 140px;
+  overflow-y: auto;
+  margin: 8px 0;
+}
+.sc-roster button {
+  cursor: grab;
+  font-size: 13px;
+  min-height: 30px;
+  padding: 6px 9px;
+}
+.sc-scroll {
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  max-height: 76vh;
+}
+.sc-table {
+  width: 100%;
+  border-spacing: 0;
+  border-collapse: separate;
+  table-layout: fixed;
+  font-size: 13px;
+  min-width: 965px;
+}
+.sc-table th,
+.sc-table td {
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  padding: 5px;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.sc-table td {
+  vertical-align: top;
+}
+.sc-table th {
+  font-weight: 600;
+  background: #203341;
+  padding: 8px;
+}
+.sc-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  font-size: 14px;
+}
+.sc-table th:first-child {
+  width: 135px;
+}
+.sc-table.matrix {
+  min-width: 1130px;
+}
+.sc-table.matrix td {
+  padding: 9px;
+}
+.sc-table small {
+  display: block;
+  font-weight: 400;
+  font-size: 11px;
+}
+.sc-table .closed {
+  opacity: 0.65;
+}
+.sc-table .ready {
+  box-shadow: inset 0 0 0 1px #66c1b9;
+}
+.sc-table .caution {
+  box-shadow: inset 0 0 0 1px #e69762;
+}
+.sc-shift {
+  background: #213642;
+  border-radius: 5px;
+  border-left: 3px solid;
+  margin: 3px 0;
+}
+.sc-shift.selected {
+  outline: 2px solid var(--accent);
+}
+.sc-shift .sc-name {
+  opacity: 1;
+  padding: 5px 4px;
+  cursor: grab;
+  width: 100%;
+  text-align: left;
+  justify-content: start;
+  min-height: 26px;
+  font-size: 13px;
+  background: transparent;
+  border: none;
+}
+.sc-shift .sc-name:disabled {
+  opacity: 1;
+}
+.sc-tools {
+  gap: 2px;
+  justify-content: flex-end;
+}
+.sc-tools button {
+  min-height: 23px;
+  min-width: 23px;
+  background: transparent;
+  border: none;
+  font-size: 11px;
+  padding: 3px;
+  color: var(--soft);
+}
+.sc-table button.sc-add {
+  font-size: 12px;
+  border: 1px dashed #597080;
+  background: transparent;
+  color: var(--soft);
+  width: 100%;
+  padding: 3px;
+  min-height: 24px;
+}
+.sc-table button.gap {
+  color: #ffc6a9;
+  border-color: #be855e;
+}
+.sc-paper {
+  display: none;
+}
+@media (max-width: 767px) {
+  .scheduler {
+    gap: 10px;
+  }
+  .sc-panel,
+  .sc-picker {
+    padding: 10px;
+  }
+  .sc-picker {
+    position: sticky;
+    top: 0;
+    z-index: 4;
+  }
+  .sc-roster {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+  .sc-roster button {
+    white-space: nowrap;
+  }
+  .sc-tools button {
+    min-height: 30px;
+    min-width: 29px;
+  }
+  .sc-table th:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background-image: linear-gradient(#1b2b37, #1b2b37);
+    width: 107px;
+  }
+  .sc-table thead th:first-child {
+    z-index: 3;
+  }
+  .sc-days button {
+    padding: 5px;
+  }
+}
+@media print {
+  @page {
+    size: landscape;
+    margin: 9mm;
+  }
+  body:has(.scheduler),
+  body:has(.scheduler) main,
+  .scheduler {
+    color: #132d45 !important;
+    background: white !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  body:has(.scheduler) aside,
+  body:has(.scheduler) main > header,
+  .scheduler .no-print,
+  .sc-loading,
+  .scheduler [role="alert"] {
+    display: none !important;
+  }
+  body:has(.scheduler) main > div {
+    padding: 0 !important;
+  }
+  body:has(.scheduler) div:has(> main),
+  .scheduler,
+  .sc-paper {
+    display: block !important;
+  }
+  .sc-page {
+    break-before: page;
+  }
+  .sc-scroll {
+    overflow: visible;
+    max-height: none;
+    border-radius: 0;
+    margin-top: 8px;
+  }
+  .sc-table,
+  .sc-table.matrix {
+    min-width: 0;
+    font-size: 8pt;
+  }
+  .sc-table th,
+  .sc-table td,
+  .sc-table.matrix td {
+    padding: 3px;
+    border-color: #879bac;
+  }
+  .sc-table th:first-child {
+    width: 13%;
+  }
+  .sc-table thead th {
+    position: static;
+    background: #143451;
+    color: white;
+    font-size: 9pt;
+  }
+  .sc-table tbody th {
+    background: #e3eaf1;
+  }
+  .sc-table small,
+  .sc-badge,
+  .scheduler .hint {
+    font-size: 7pt;
+    color: inherit;
+  }
+  .sc-table tr {
+    break-inside: avoid;
+  }
+  .sc-shift {
+    background: transparent;
+    margin: 0;
+  }
+  .sc-shift .sc-name {
+    font-size: 8pt;
+    min-height: 0;
+    padding: 1px 3px;
+  }
+}
+@media print {
+  body:has(.scheduler) main {
+    width: 100%;
+  }
+  .sc-paper .sc-table th,
+  .sc-paper .sc-table td,
+  .sc-paper .matrix td {
+    padding: 2px 3px;
+    line-height: 1.12;
+  }
+  .sc-paper .sc-table small {
+    font-size: 6.6pt;
+  }
+  .sc-paper .sc-table td {
+    font-size: 7.4pt;
+  }
+  .sc-paper .sc-shift .sc-name {
+    font-size: 7.5pt;
+    line-height: 1.1;
+  }
+  .sc-paper .sc-table th:first-child {
+    width: 12%;
+  }
+  .sc-paper .matrix th:last-child {
+    width: 5.5%;
+  }
+}
+@media (min-width: 768px) {
+  .sc-table tbody th:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background-image: linear-gradient(#1b2b37, #1b2b37);
+  }
+  .sc-table thead th:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 3;
+  }
+}
+@media print {
+  .sc-table tbody th:first-child,
+  .sc-table thead th:first-child {
+    position: static;
+    background-image: none;
+  }
+}
+
+@media print {
+  .sc-paper .sc-table th,
+  .sc-paper .sc-table td,
+  .sc-paper .matrix td {
+    padding: 4px;
+    line-height: 1.18;
+  }
+  .sc-paper .sc-table small {
+    font-size: 7pt;
+  }
+  .sc-paper .sc-table td {
+    font-size: 8.5pt;
+  }
+  .sc-paper .sc-shift .sc-name {
+    font-size: 8.5pt;
+    line-height: 1.15;
+  }
+  .sc-paper .matrix th:last-child {
+    width: 6.5%;
+  }
+  .sc-paper h3 {
+    background: #173652;
+    color: white;
+    padding: 6px 9px;
+    margin: 6px 0;
+  }
+  .sc-paper .matrix tbody tr:nth-child(even) {
+    background: #ecf3f8;
+  }
+}

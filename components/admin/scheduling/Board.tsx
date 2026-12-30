@@ -1,0 +1,433 @@
+import { useState } from "react";
+import { Lock, Unlock, X } from "lucide-react";
+import {
+  days,
+  shortDate,
+  nameOf,
+  time,
+  move,
+  same,
+  label,
+  type Plan,
+  type Week,
+  type Shift,
+  type Need,
+  type Employee,
+} from "@/lib/scheduling";
+
+type Props = { week: Week; change: (p: Plan) => void; readOnly: boolean };
+type Pick = { employee: number; from: Shift | null };
+const colors: Record<string, string> = {
+  T2: "#c5d8ec",
+  HAINES: "#ffe990",
+  SUPPORT: "#85dad5",
+};
+const hours = (w: Week, id: number) =>
+  8 * w.plan.shifts.filter((a) => a.employee === id).length;
+const target = (w: Week, e: Employee) =>
+  w.plan.rules.find((r) => r.employee === e.id)?.hours ?? e.weeklyHours;
+export function roster(w: Week) {
+  return w.people.filter(
+    (e) => e.active || w.plan.shifts.some((a) => a.employee === e.id),
+  );
+}
+function dateRow(w: Week) {
+  return days.map((d, i) => (
+    <th key={d}>
+      {d}
+      <small>{shortDate(w.week, i)}</small>
+    </th>
+  ));
+}
+export function rows(w: Week) {
+  const order = ["T2", "OPEN", "CLOSE", "HAINES", "SUPPORT"];
+  const score = (n: Need) =>
+    n.nest
+      ? 10 +
+        w.sites.findIndex((s) => s.id === n.nest) * 2 +
+        (n.kind === "CLOSE" ? 1 : 0)
+      : n.kind === "T2"
+        ? 0
+        : 10000 + order.indexOf(n.kind);
+  return w.plan.needs
+    .filter((n) => n.day === 1)
+    .sort((a, b) => score(a) - score(b));
+}
+export function Board({ week: w, change, readOnly }: Props) {
+  const [pick, setPick] = useState<Pick | null>(null);
+  const [error, setError] = useState("");
+  const [query, setQuery] = useState("");
+  const { plan, sites } = w;
+  const crew = roster(w);
+  const person = (id: number) => w.people.find((e) => e.id === id)!;
+  function select(p: Pick | null) {
+    setError("");
+    setPick(p);
+  }
+  function place(n: Need, swap?: Shift) {
+    if (readOnly || !pick) return;
+    if (swap === pick.from) {
+      select(null);
+      return;
+    }
+    try {
+      const shifts = move(plan, pick.employee, pick.from, n, swap);
+      const e = person(pick.employee);
+      if (e.isTraining && !pick.from) shifts[shifts.length - 1].shadow = true;
+      change({ ...plan, shifts });
+      select(null);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+  function patch(a: Shift, next?: Shift) {
+    select(null);
+    change({
+      ...plan,
+      shifts: plan.shifts.flatMap((s) =>
+        s === a ? (next ? [next] : []) : [s],
+      ),
+    });
+  }
+  const noStaff = !crew.length;
+  return (
+    <>
+      {!readOnly && (
+        <div className="sc-picker no-print">
+          <div className="sc-bar">
+            <b>
+              {pick
+                ? nameOf(person(pick.employee)) + " selected"
+                : "Assign crew"}
+            </b>
+            {pick ? (
+              <button onClick={() => select(null)}>Cancel selection</button>
+            ) : (
+              <input
+                placeholder="Find employee"
+                aria-label="Find employee"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+            )}
+          </div>
+          <div className="sc-roster">
+            {crew
+              .filter(
+                (e) =>
+                  e.active &&
+                  nameOf(e).toLowerCase().includes(query.toLowerCase()),
+              )
+              .map((e) => (
+                <button
+                  key={e.id}
+                  draggable
+                  aria-pressed={pick?.employee === e.id && !pick.from}
+                  onDragStart={(event) => {
+                    event.dataTransfer.setData("text/plain", String(e.id));
+                    select({ employee: e.id, from: null });
+                  }}
+                  onClick={() => select({ employee: e.id, from: null })}
+                >
+                  {nameOf(e)}
+                  {e.role === "T2" ? " · T2" : e.isTraining ? " · Trainee" : ""}
+                  <small>
+                    {hours(w, e.id)}/{target(w, e)}h
+                  </small>
+                </button>
+              ))}
+          </div>
+          <p className="hint">
+            {noStaff
+              ? "Add active employees in the Employees tab."
+              : pick
+                ? "Tap + to place. Select a second shift to swap. Amber cells indicate potential conflicts."
+                : "Drag a name or select it and tap +. Select an existing shift to move it. Save after unlocking before moving a saved lock."}
+          </p>
+          {error && <p role="alert">{error}</p>}
+        </div>
+      )}
+      <div className="sc-scroll">
+        <table className="sc-table">
+          <thead>
+            <tr>
+              <th>Assignment</th>
+              {dateRow(w)}
+            </tr>
+          </thead>
+          <tbody>
+            {rows(w).map((row) => {
+              const color =
+                sites.find((s) => s.id === row.nest)?.color ?? colors[row.kind];
+              return (
+                <tr key={row.kind + row.nest}>
+                  <th
+                    style={{
+                      borderLeft: "5px solid " + color,
+                      backgroundColor: color + "55",
+                    }}
+                  >
+                    {label(row, sites)}
+                  </th>
+                  {days.map((d, i) => {
+                    const n = plan.needs.find(
+                      (v) =>
+                        v.day === i + 1 &&
+                        v.kind === row.kind &&
+                        v.nest === row.nest,
+                    )!;
+                    const cover = plan.needs.find(
+                      (v) =>
+                        v.day === n.day &&
+                        v.pair === n.nest &&
+                        n.nest > 0 &&
+                        n.kind === "OPEN",
+                    );
+                    const assigned = plan.shifts.filter((a) => same(a, n));
+                    const gap =
+                      n.count - assigned.filter((a) => !a.shadow).length;
+                    const closed = !n.count && (n.nest > 0 || n.kind === "T2");
+                    const paired = sites.find(
+                      (s) => s.id === (cover?.nest || n.pair),
+                    );
+                    const absent =
+                      pick &&
+                      plan.rules
+                        .find((r) => r.employee === pick.employee)
+                        ?.off?.includes(n.day);
+                    const unqualified =
+                      pick &&
+                      ((n.kind === "T2" &&
+                        person(pick.employee).role !== "T2") ||
+                        plan.shifts.some(
+                          (a) =>
+                            a.day === n.day &&
+                            a.employee === pick.employee &&
+                            a !== pick.from,
+                        ) ||
+                        [n.nest, n.pair].some(
+                          (id) =>
+                            id &&
+                            !w.preferences.some(
+                              (p) =>
+                                p.employeeId === pick.employee &&
+                                p.nestId === id &&
+                                p.eligible,
+                            ),
+                        ));
+                    const canDrop = !readOnly && !closed;
+                    return (
+                      <td
+                        key={d}
+                        style={{
+                          backgroundColor: color + (readOnly ? "42" : "20"),
+                        }}
+                        className={
+                          closed
+                            ? "closed"
+                            : pick
+                              ? absent || unqualified
+                                ? "caution"
+                                : "ready"
+                              : ""
+                        }
+                        onDragOver={(e) => {
+                          if (canDrop && pick) e.preventDefault();
+                        }}
+                        onDrop={(e) => {
+                          e.preventDefault();
+                          if (canDrop) place(n);
+                        }}
+                      >
+                        {paired && <small>Dual · {paired.name}</small>}
+                        {!closed && (n.count > 0 || assigned.length > 0) && (
+                          <small>
+                            {time(n.start)}–{time(n.start + 480)}
+                            {n.end < n.start + 480 && (
+                              <> · Admin {time(n.end)}</>
+                            )}
+                          </small>
+                        )}
+                        {closed && !paired && <small>Closed</small>}
+                        {assigned.map((a) => (
+                          <div
+                            key={a.employee}
+                            className={
+                              "sc-shift" + (pick?.from === a ? " selected" : "")
+                            }
+                            style={{ borderLeftColor: color }}
+                            onDragOver={(e) => {
+                              if (pick?.from && !a.locked) e.preventDefault();
+                            }}
+                            onDrop={(e) => {
+                              if (pick?.from) {
+                                e.stopPropagation();
+                                e.preventDefault();
+                                place(n, a);
+                              }
+                            }}
+                          >
+                            <button
+                              className="sc-name"
+                              draggable={!a.locked && !readOnly}
+                              disabled={readOnly || a.locked}
+                              onDragStart={(event) => {
+                                event.dataTransfer.setData(
+                                  "text/plain",
+                                  String(a.employee),
+                                );
+                                select({ employee: a.employee, from: a });
+                              }}
+                              onClick={() =>
+                                pick?.from
+                                  ? place(n, a)
+                                  : select({ employee: a.employee, from: a })
+                              }
+                            >
+                              {nameOf(person(a.employee))}
+                              {a.shadow ? " · Shadow" : ""}
+                            </button>
+                            {!readOnly && (
+                              <div className="sc-tools no-print">
+                                <button
+                                  title={a.locked ? "Unlock" : "Lock"}
+                                  onClick={() =>
+                                    patch(a, { ...a, locked: !a.locked })
+                                  }
+                                >
+                                  {a.locked ? (
+                                    <Lock size={13} />
+                                  ) : (
+                                    <Unlock size={13} />
+                                  )}
+                                </button>
+                                {!a.locked && (
+                                  <>
+                                    <button
+                                      title="Toggle shadow"
+                                      aria-pressed={a.shadow}
+                                      onClick={() =>
+                                        patch(a, { ...a, shadow: !a.shadow })
+                                      }
+                                    >
+                                      S
+                                    </button>
+                                    <button
+                                      title="Remove"
+                                      onClick={() => patch(a)}
+                                    >
+                                      <X size={13} />
+                                    </button>
+                                  </>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                        {canDrop && (
+                          <button
+                            className={
+                              "sc-add no-print" + (gap > 0 ? " gap" : "")
+                            }
+                            aria-label={d + " " + label(n, sites) + " add"}
+                            onClick={() =>
+                              pick
+                                ? place(n)
+                                : setError("Select a person or shift first.")
+                            }
+                          >
+                            {gap > 0 ? "+" + gap + " open" : "+"}
+                          </button>
+                        )}
+                        {readOnly && gap > 0 && <small>{gap} open</small>}
+                      </td>
+                    );
+                  })}
+                </tr>
+              );
+            })}
+            <tr>
+              <th>Off</th>
+              {days.map((day, i) => (
+                <td key={day}>
+                  {crew
+                    .filter(
+                      (e) =>
+                        !plan.shifts.some(
+                          (a) => a.day === i + 1 && a.employee === e.id,
+                        ),
+                    )
+                    .map((e) => (
+                      <small key={e.id}>{nameOf(e)}</small>
+                    ))}
+                </td>
+              ))}
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p className="hint">
+        Local time · 8 hours including admin. Admin starts at the time shown
+        after each shift. Dual openings count once.{" "}
+        {readOnly
+          ? ""
+          : "S marks a shadow. Locks keep assignments during generation."}
+      </p>
+    </>
+  );
+}
+
+export function Matrix({ week: w }: { week: Week }) {
+  return (
+    <div className="sc-scroll">
+      <table className="sc-table matrix">
+        <thead>
+          <tr>
+            <th>Employee</th>
+            <th>Prior Sun</th>
+            {dateRow(w)}
+            <th>Hours</th>
+          </tr>
+        </thead>
+        <tbody>
+          {roster(w).map((e) => (
+            <tr key={e.id}>
+              <th>{nameOf(e)}</th>
+              {[0, 1, 2, 3, 4, 5, 6, 7].map((d) => {
+                const a = (d ? w.plan.shifts : w.prior).find(
+                  (s) => s.employee === e.id && s.day === (d || 7),
+                );
+                const n =
+                  a &&
+                  (d ? w.plan.needs : w.priorNeeds).find((s) => same(a, s));
+                return (
+                  <td key={d}>
+                    {a && n ? (
+                      <>
+                        {label(a, w.sites)}
+                        {n.pair
+                          ? " + " + w.sites.find((v) => v.id === n.pair)?.name
+                          : ""}
+                        {a.shadow ? " (shadow)" : ""}
+                        <small>
+                          {time(n.start)}–{time(n.start + 480)}
+                        </small>
+                      </>
+                    ) : (
+                      <small>
+                        {!d && !w.priorNeeds.length ? "Unknown" : "Off"}
+                      </small>
+                    )}
+                  </td>
+                );
+              })}
+              <td>
+                {hours(w, e.id)}/{target(w, e)}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}

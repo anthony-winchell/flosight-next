@@ -1,12 +1,13 @@
 "use client";
 
-import { Images, LogOut, Megaphone, Users } from "lucide-react";
+import { CalendarDays, Images, LogOut, Megaphone, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 
 import { cn } from "@/lib/utils";
 
 const links = [
+  { href: "/admin/scheduling", label: "Scheduling", icon: CalendarDays },
   { href: "/admin/leads", label: "Leads", icon: Users },
   { href: "/admin/gallery", label: "Gallery", icon: Images },
   { href: "/admin/updates", label: "Updates", icon: Megaphone },
@@ -24,16 +25,16 @@ export default function Sidebar() {
   }
 
   return (
-    <aside className="w-38 min-h-screen flex flex-col justify-between border-r border-border bg-card">
+    <aside className="w-full md:w-44 md:min-h-screen flex md:flex-col justify-between border-r border-border bg-card">
       <div>
-        <div className="p-8 border-b border-border">
+        <div className="hidden md:block p-8 border-b border-border">
           <h2 className="text-xl font-bold">
             FloSight
             <span className="text-primary"> Admin</span>
           </h2>
         </div>
 
-        <nav aria-label="Admin" className="p-3 space-y-1">
+        <nav aria-label="Admin" className="flex flex-wrap md:block md:space-y-1 p-1 md:p-3 text-sm">
           {links.map(({ href, label, icon: Icon }) => {
             const active = pathname.startsWith(href);
             return (
@@ -42,7 +43,7 @@ export default function Sidebar() {
                 href={href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex items-center gap-3 rounded-lg px-4 py-3 transition",
+                  "flex items-center gap-1 md:gap-3 rounded-lg px-2 py-3 transition",
                   active
                     ? "bg-muted text-foreground"
                     : "text-muted-foreground hover:bg-muted/50 hover:text-foreground",
@@ -56,9 +57,9 @@ export default function Sidebar() {
         </nav>
       </div>
 
-      <div className="mb-20">
+      <div className="md:mb-20">
         {/* data-leaves-page: lets an editor with unsaved changes ask first. */}
-        <button onClick={handleLogout} data-leaves-page className="flex items-center gap-3 rounded-lg px-4 py-3 hover:bg-red-500/10 text-red-400 transition">
+        <button onClick={handleLogout} data-leaves-page className="flex items-center gap-1 md:gap-3 rounded-lg px-2 py-3 hover:bg-red-500/10 text-red-400 transition">
           <LogOut size={18} />
           Logout
         </button>

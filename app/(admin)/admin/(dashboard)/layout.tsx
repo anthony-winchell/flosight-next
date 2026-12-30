@@ -14,13 +14,13 @@ export default function DashboardLayout({
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="flex">
+      <div className="flex flex-col md:flex-row">
         <Sidebar />
 
         <main className="flex-1 min-w-0">
           <Topbar />
 
-          <div className="p-8">{children}</div>
+          <div className="p-3 lg:p-6">{children}</div>
         </main>
       </div>
     </div>

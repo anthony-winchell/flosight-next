@@ -1,0 +1,519 @@
+"use client";
+import { useEffect, useState, useRef } from "react";
+import {
+  CalendarDays,
+  Printer,
+  Undo2,
+  Save,
+  RefreshCcw,
+  Sparkles,
+} from "lucide-react";
+import { api } from "@/lib/api";
+import {
+  type Employee,
+  type Nest,
+  type Entry,
+  type Week,
+  type Plan,
+  monday,
+  shortDate,
+  dateAt,
+} from "@/lib/scheduling";
+import Directory, { message } from "./Directory";
+import { Requests, Coverage } from "./Setup";
+import { Board, Matrix } from "./Board";
+
+const path = "/api/admin/schedules";
+const views = ["Board", "Review", "Coverage", "Requests"];
+function today() {
+  const dt = new Intl.DateTimeFormat("sv-SE", {
+    timeZone: "America/New_York",
+  }).format(new Date());
+  return monday(dt);
+}
+export default function Scheduler() {
+  const [section, setSection] = useState("Weeks");
+  const [view, setView] = useState("Board");
+  const [people, setPeople] = useState<Employee[]>([]);
+  const [sites, setSites] = useState<Nest[]>([]);
+  const [entries, setEntries] = useState<Entry[]>([]);
+  const [start, setStart] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [saved, setSaved] = useState<Week | null>(null);
+  const [week, setWeek] = useState<Week | null>(null);
+  const [revision, setRevision] = useState(0);
+  const [history, setHistory] = useState<Plan[]>([]);
+  const [support, setSupport] = useState(false);
+  const [preview, setPreview] = useState<Week | null>(null);
+  const [checked, setChecked] = useState<Week | null>(null);
+  const [reviewError, setReviewError] = useState("");
+  const [epoch, setEpoch] = useState(0);
+  const mounted = useRef(false);
+  const dirty = !!week && week.plan !== saved?.plan;
+  const final = week?.status === "FINALIZED";
+  const visible = preview ?? week;
+  const current =
+    preview ?? (checked?.plan === week?.plan ? checked : dirty ? null : week);
+  const blocking = current?.issues.filter((i) => i.blocking) ?? [];
+  const warnings = current?.issues.filter((i) => !i.blocking) ?? [];
+  async function directory() {
+    const [emp, ns] = await Promise.all([
+      api.get("/api/admin/employees"),
+      api.get("/api/admin/nests"),
+    ]);
+    setPeople(emp.data);
+    setSites(ns.data);
+  }
+  async function index() {
+    setEntries((await api.get(path)).data);
+  }
+  async function run(work: () => Promise<void>) {
+    setBusy(true);
+    setError("");
+    try {
+      await work();
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  useEffect(() => {
+    if (mounted.current) return;
+    mounted.current = true;
+    void Promise.resolve().then(() => {
+      setStart(today());
+      return run(async () => {
+        await Promise.all([index(), directory()]);
+      });
+    });
+  }, []);
+  useEffect(() => {
+    if (!dirty) return;
+    function guard(e: BeforeUnloadEvent) {
+      e.preventDefault();
+      e.returnValue = true;
+    }
+    function nav(e: MouseEvent) {
+      if (
+        e.target instanceof Element &&
+        e.target.closest("a,[data-leaves-page]") &&
+        !confirm("Discard unsaved edits?")
+      ) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    }
+    window.addEventListener("beforeunload", guard);
+    document.addEventListener("click", nav, true);
+    return () => {
+      window.removeEventListener("beforeunload", guard);
+      document.removeEventListener("click", nav, true);
+    };
+  }, [dirty]);
+  useEffect(() => {
+    if (!week || !dirty || preview) return;
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const { data } = await api.post<Week>(
+          path + "/" + week.id + "/review",
+          { plan: week.plan, version: week.version },
+          { signal: controller.signal },
+        );
+        if (!controller.signal.aborted) {
+          setReviewError("");
+          setChecked({ ...data, plan: week.plan });
+        }
+      } catch (e) {
+        if (!controller.signal.aborted) setReviewError(message(e));
+      }
+    }, 250);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [week, dirty, preview]);
+  function install(data: Week | null) {
+    setSaved(data);
+    setWeek(data);
+    setPreview(null);
+    setHistory([]);
+    setChecked(null);
+    setReviewError("");
+    setEpoch((v) => v + 1);
+  }
+  async function open(id: number, rev = 0) {
+    const { data } = await api.get<Week>(path + "/" + id, {
+      params: rev ? { revision: rev } : {},
+    });
+    install(data);
+    setRevision(rev);
+    setView("Board");
+    setSection("Weeks");
+  }
+  function leave() {
+    return !dirty || confirm("Discard unsaved edits to this week?");
+  }
+  function navigate(tab: string) {
+    if (!leave()) return;
+    install(null);
+    setSection(tab);
+    run(async () => {
+      await Promise.all([index(), directory()]);
+    });
+  }
+  function change(plan: Plan) {
+    if (!week || preview || final || busy) return;
+    setError("");
+    setReviewError("");
+    setHistory((h) => [...h.slice(-29), week.plan]);
+    setWeek({ ...week, plan });
+  }
+  function action(a: string) {
+    if (!week) return;
+    if (
+      a === "finalize" &&
+      !confirm(
+        "Finalize this version? Check coverage and any warnings first. The saved copy will remain in history.",
+      )
+    )
+      return;
+    if (
+      a === "reopen" &&
+      !confirm(
+        "Reopen for corrections using the current roster? The prior publication stays available.",
+      )
+    )
+      return;
+    run(async () => {
+      const { data } = await api.post<Week>(path + "/" + week.id + "/" + a, {
+        plan: week.plan,
+        version: week.version,
+        support,
+      });
+      if (a === "generate") {
+        setPreview(data);
+        setView("Board");
+        setEpoch((v) => v + 1);
+      } else {
+        install(data);
+        await index();
+      }
+    });
+  }
+  const range = (date: string) =>
+    shortDate(date) +
+    (date.slice(0, 4) !== dateAt(date, 6).slice(0, 4)
+      ? ", " + date.slice(0, 4)
+      : "") +
+    " – " +
+    shortDate(date, 6) +
+    ", " +
+    dateAt(date, 6).slice(0, 4);
+  return (
+    <div className="scheduler">
+      <div className="sc-bar no-print">
+        <div>
+          <div className="eyebrow">KMCO / Central Florida</div>
+          <h1>Scheduling</h1>
+        </div>
+        <div className="sc-tabs">
+          {["Weeks", "Employees", "Nests"].map((t) => (
+            <button
+              key={t}
+              disabled={busy}
+              aria-pressed={section === t}
+              onClick={() => navigate(t)}
+            >
+              {t}
+            </button>
+          ))}
+        </div>
+      </div>
+      {error && (
+        <p role="alert" className="no-print">
+          {error}
+        </p>
+      )}
+      {busy && (
+        <div className="sc-loading" role="status">
+          Working…
+        </div>
+      )}
+      {section !== "Weeks" ? (
+        <Directory
+          key={section}
+          team={section === "Employees"}
+          people={people}
+          sites={sites}
+          reload={directory}
+        />
+      ) : !week || !visible ? (
+        <>
+          <div className="sc-panel sc-bar">
+            <div>
+              <h2>New schedule</h2>
+              <p className="hint">
+                Choose any date to start its Monday–Sunday week.
+              </p>
+            </div>
+            <div className="sc-actions">
+              <input
+                aria-label="Week starting"
+                type="date"
+                value={start}
+                onChange={(e) =>
+                  setStart(e.target.value ? monday(e.target.value) : "")
+                }
+              />
+              <button
+                className="primary"
+                disabled={busy || !start}
+                onClick={() =>
+                  run(async () => {
+                    const existing = entries.find((e) => e.week === start);
+                    const id =
+                      existing?.id ??
+                      (await api.post(path, { week: start })).data.id;
+                    await index();
+                    await open(id);
+                  })
+                }
+              >
+                <CalendarDays size={16} />
+                {entries.some((e) => e.week === start)
+                  ? "Open week"
+                  : "Create draft"}
+              </button>
+            </div>
+          </div>
+          <div className="sc-panel">
+            <h2>Schedule history</h2>
+            {!entries.length && (
+              <p className="hint">
+                Add nests, then employees and their location preferences. Create
+                your first week above.
+              </p>
+            )}
+            {entries.map((e) => (
+              <div className="sc-line" key={e.id}>
+                <b>{range(e.week)}</b>
+                <span className="sc-badge">
+                  {e.status} · v{e.version}
+                </span>
+                {e.revisions.length > 0 && (
+                  <select
+                    aria-label="Published versions"
+                    value=""
+                    onChange={(ev) => {
+                      const rev = Number(ev.target.value);
+                      if (rev) run(() => open(e.id, rev));
+                    }}
+                  >
+                    <option value="">Published copies</option>
+                    {e.revisions.map((r) => (
+                      <option key={r} value={r}>
+                        Version {r}
+                      </option>
+                    ))}
+                  </select>
+                )}
+                <button disabled={busy} onClick={() => run(() => open(e.id))}>
+                  Open
+                </button>
+              </div>
+            ))}
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="sc-bar">
+            <div>
+              <h2>{range(week.week)}</h2>
+              <span className="sc-badge">
+                {revision
+                  ? "Published copy"
+                  : preview
+                    ? "Generated preview"
+                    : week.status}{" "}
+                · v{week.version}
+                {dirty ? " · Unsaved" : ""}
+              </span>
+            </div>
+            <div className="sc-actions no-print">
+              {!revision && !preview && (
+                <button
+                  disabled={busy}
+                  title="Reload week"
+                  onClick={() => {
+                    if (leave()) run(() => open(week.id));
+                  }}
+                >
+                  <RefreshCcw size={15} /> Reload
+                </button>
+              )}
+              {!final && !preview && (
+                <>
+                  <button
+                    disabled={!history.length || busy}
+                    onClick={() => {
+                      setReviewError("");
+                      setError("");
+                      setWeek({ ...week, plan: history.at(-1)! });
+                      setHistory(history.slice(0, -1));
+                      setEpoch((v) => v + 1);
+                    }}
+                  >
+                    <Undo2 size={15} />
+                    Undo
+                  </button>
+                  <button
+                    disabled={!dirty || busy}
+                    className="primary"
+                    onClick={() => action("save")}
+                  >
+                    <Save size={15} />
+                    Save draft
+                  </button>
+                  <button
+                    disabled={busy || !current || !!blocking.length}
+                    onClick={() => action("finalize")}
+                  >
+                    Finalize
+                  </button>
+                </>
+              )}
+              {final && !revision && (
+                <button disabled={busy} onClick={() => action("reopen")}>
+                  Reopen
+                </button>
+              )}
+              {!preview && (
+                <button onClick={() => window.print()}>
+                  <Printer size={15} />
+                  Print / PDF
+                </button>
+              )}
+            </div>
+          </div>
+          <div className="sc-bar no-print">
+            <div className="sc-tabs">
+              {views.slice(0, final || preview ? 2 : 4).map((t) => (
+                <button
+                  key={t}
+                  aria-pressed={view === t}
+                  onClick={() => setView(t)}
+                >
+                  {t}
+                </button>
+              ))}
+            </div>
+            {!final && !preview && (
+              <div className="sc-actions">
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={support}
+                    onChange={(e) => setSupport(e.target.checked)}
+                  />{" "}
+                  Fill spare hours with support
+                </label>
+                <button
+                  disabled={busy || !current}
+                  onClick={() => action("generate")}
+                >
+                  <Sparkles size={15} />
+                  Generate preview
+                </button>
+              </div>
+            )}
+            {preview && (
+              <div className="sc-actions">
+                <button onClick={() => setPreview(null)}>Discard</button>
+                <button
+                  className="primary"
+                  onClick={() => {
+                    setHistory((h) => [...h, week.plan]);
+                    setWeek(preview);
+                    setChecked(preview);
+                    setPreview(null);
+                    setEpoch((v) => v + 1);
+                  }}
+                >
+                  Apply to draft
+                </button>
+              </div>
+            )}
+          </div>
+          {preview && (
+            <div className="sc-panel no-print">
+              <b>
+                {preview.plan.shifts.filter((a) => a.locked).length} locked ·{" "}
+                {preview.plan.shifts.filter((a) => !a.locked).length} proposed
+                shifts
+              </b>
+              <p className="hint">
+                Only unlocked assignments are replaced. Coverage comes first,
+                then eligibility, location ranks, requests and prior misses.
+                Check the review matrix before applying and saving.
+              </p>
+            </div>
+          )}
+          {reviewError && <p role="alert">{reviewError}</p>}
+          <details
+            className="sc-checks no-print"
+            key={preview ? "preview" : "draft"}
+          >
+            <summary>
+              {!visible.priorNeeds.length && "Prior Sunday unknown · "}
+              {current
+                ? (blocking.length
+                    ? blocking.length + " blocking"
+                    : "No blockers") +
+                  " · " +
+                  warnings.length +
+                  " advisories"
+                : "Checking changes…"}{" "}
+              · Schedule checks
+            </summary>
+            {!visible.priorNeeds.length && (
+              <p>
+                No published prior week. Check Sunday and consecutive workdays
+                manually.
+              </p>
+            )}
+            {[...blocking, ...warnings].map((i, k) => (
+              <div className={i.blocking ? "sc-block" : ""} key={k}>
+                {i.message}
+              </div>
+            ))}
+          </details>
+          <div className="no-print">
+            {view === "Board" && (
+              <Board
+                key={epoch}
+                week={visible}
+                change={change}
+                readOnly={!!preview || final}
+              />
+            )}
+            {view === "Review" && <Matrix week={visible} />}
+            {view === "Coverage" && <Coverage week={week} change={change} />}
+            {view === "Requests" && <Requests week={week} change={change} />}
+          </div>
+          <div className="sc-paper">
+            <h3>KMCO GSO schedule</h3>
+            {(!final || preview) && <strong>Draft · pending review</strong>}
+            <Board week={visible} change={() => {}} readOnly />
+            <div className="sc-page">
+              <h3>Individual review · {range(week.week)}</h3>
+              <Matrix week={visible} />
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

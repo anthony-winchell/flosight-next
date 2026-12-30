@@ -64,3 +64,30 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+## Weekly schedules
+
+Open /admin/scheduling with the matching Go API running. All current admins
+can access this page. No employees or locations are loaded from the handover.
+
+1. Add nests in display order. Suggested starting colors are Orange #FFD68A,
+   Colonial #9DD9FA, Johns #C5B3E6 and Haines City #A7D8AC. Add staff and
+   confirm their eligibility and ranking per nest. Unconfirmed excludes them.
+2. Create a Monday week. Check Coverage for daily headcounts, holidays and
+   operational times. For a dual open choose the second site on the first
+   site's opening. Set weekly leave, target hours and approvals in Requests.
+3. Drag a person or select a name and tap +. Select an existing shift to move
+   it or select another assigned name to swap. S marks a shadow. Lock T2 and
+   externally supplied assignments. Save unlocks before moving stored locks.
+4. Save a draft, generate a preview, and inspect the checks and Review tab.
+   Optional support fills remaining hours. Apply a preview to edit it. Undo
+   works within unsaved edits. Save draft explicitly before leaving. If a
+   stale edit is rejected, copy any changes you need before reloading.
+5. Verify the previous Sunday, supervision and any advisories. Finalize to
+   retain a published copy. Use Print / PDF with landscape and background
+   graphics enabled. The board and individual matrix exclude private notes.
+   Share only with authorized recipients. Reopen for corrections. Prior
+   versions stay under Published copies. No email or Deputy entry is automatic.
+
+npm test runs the TypeScript tests on Node 24. Run npm run lint and npm run
+build before release. Deploy the backend first.
