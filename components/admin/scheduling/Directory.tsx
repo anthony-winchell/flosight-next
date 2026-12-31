@@ -88,14 +88,19 @@ export default function Directory({
       setEdit(id);
     });
   }
-  async function order(from: number, to: number) {
-    if (from === to || to < 0 || to >= sites.length || busy) return;
-    const ids = sites.map((n) => n.id);
-    ids.splice(to, 0, ...ids.splice(from, 1));
+  const rows = team ? people : sites;
+  async function saveOrder(ids: number[]) {
+    if (busy) return;
     await run(async () => {
-      await api.put(base + "nests/order", { ids });
+      await api.put(base + (team ? "employees/order" : "nests/order"), { ids });
       await reload();
     });
+  }
+  function order(from: number, to: number) {
+    if (from === to || to < 0 || to >= rows.length || busy) return;
+    const ids = rows.map((row) => row.id);
+    ids.splice(to, 0, ...ids.splice(from, 1));
+    return saveOrder(ids);
   }
   function save(form: HTMLFormElement) {
     const f = new FormData(form);
@@ -159,65 +164,95 @@ export default function Directory({
               {team ? "Employees" : "Nests"} ·{" "}
               {team ? people.length : sites.length}
             </h2>
-            <button className="primary" disabled={busy} onClick={() => open(0)}>
-              <Plus size={16} />
-              Add {team ? "employee" : "nest"}
-            </button>
+            <div className="sc-actions">
+              {team && (
+                <button
+                  disabled={busy || !people.length}
+                  onClick={() => {
+                    if (
+                      confirm(
+                        "Replace the custom order with automatic first-name A–Z sorting?",
+                      )
+                    )
+                      void saveOrder([]);
+                  }}
+                >
+                  Sort A–Z
+                </button>
+              )}
+              <button
+                className="primary"
+                disabled={busy}
+                onClick={() => open(0)}
+              >
+                <Plus size={16} />
+                Add {team ? "employee" : "nest"}
+              </button>
+            </div>
           </div>
           <p className="hint">
+            Drag a row or use the arrows to save a custom order.
             {team
-              ? "Set nest eligibility for each employee. Unconfirmed locations are excluded from generation."
-              : "Drag a row or use the arrows to set the order on the weekly board."}
+              ? " Sort A–Z restores first-name order. The crew picker keeps employees at 40 hours or more first."
+              : " This sets the order on the weekly board."}
           </p>
-          {team
-            ? people.map((e) => (
-                <div key={e.id} className="sc-line">
-                  <b>{nameOf(e)}</b>
+          {team && (
+            <p className="hint">
+              Set nest eligibility for each employee. Unconfirmed locations are
+              excluded from generation.
+            </p>
+          )}
+          {rows.map((row, i) => {
+            const name = "firstName" in row ? nameOf(row) : row.name;
+            return (
+              <div
+                className="sc-line"
+                key={row.id}
+                draggable={!busy}
+                onDragStart={(e) => {
+                  e.dataTransfer.setData("text/plain", String(row.id));
+                  setDrag(i);
+                }}
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  if (drag !== null) order(drag, i);
+                  setDrag(null);
+                }}
+                onDragEnd={() => setDrag(null)}
+              >
+                <GripVertical size={16} />
+                {"color" in row && <i style={{ background: row.color }} />}
+                <b>{name}</b>
+                {"firstName" in row ? (
                   <span>
-                    {e.role} · {e.weeklyHours}h ·{" "}
-                    {e.preferredShift.toLowerCase()}
-                    {e.active ? "" : " · Inactive"}
+                    {row.role} · {row.weeklyHours}h ·{" "}
+                    {row.preferredShift.toLowerCase()}
+                    {row.active ? "" : " · Inactive"}
                   </span>
-                  <button disabled={busy} onClick={() => open(e.id)}>
-                    Edit
-                  </button>
-                </div>
-              ))
-            : sites.map((n, i) => (
-                <div
-                  className="sc-line"
-                  key={n.id}
-                  draggable={!busy}
-                  onDragStart={() => setDrag(i)}
-                  onDragOver={(e) => e.preventDefault()}
-                  onDrop={() => {
-                    if (drag !== null) order(drag, i);
-                  }}
-                  onDragEnd={() => setDrag(null)}
+                ) : (
+                  !row.active && "Inactive"
+                )}
+                <button
+                  aria-label={"Move " + name + " up"}
+                  disabled={busy || !i}
+                  onClick={() => order(i, i - 1)}
                 >
-                  <GripVertical size={16} />
-                  <i style={{ background: n.color }} />
-                  <b>{n.name}</b>
-                  {!n.active && "Inactive"}
-                  <button
-                    aria-label={"Move " + n.name + " up"}
-                    disabled={busy || !i}
-                    onClick={() => order(i, i - 1)}
-                  >
-                    <ArrowUp size={15} />
-                  </button>
-                  <button
-                    aria-label={"Move " + n.name + " down"}
-                    disabled={busy || i === sites.length - 1}
-                    onClick={() => order(i, i + 1)}
-                  >
-                    <ArrowDown size={15} />
-                  </button>
-                  <button disabled={busy} onClick={() => open(n.id)}>
-                    Edit
-                  </button>
-                </div>
-              ))}
+                  <ArrowUp size={15} />
+                </button>
+                <button
+                  aria-label={"Move " + name + " down"}
+                  disabled={busy || i === rows.length - 1}
+                  onClick={() => order(i, i + 1)}
+                >
+                  <ArrowDown size={15} />
+                </button>
+                <button disabled={busy} onClick={() => open(row.id)}>
+                  Edit
+                </button>
+              </div>
+            );
+          })}
         </>
       ) : (
         <form
