@@ -50,13 +50,17 @@ export default function Scheduler() {
   const [reviewError, setReviewError] = useState("");
   const [epoch, setEpoch] = useState(0);
   const mounted = useRef(false);
+  const approval = useRef<HTMLDialogElement>(null);
   const dirty = !!week && week.plan !== saved?.plan;
   const final = week?.status === "FINALIZED";
   const visible = preview ?? week;
   const current =
     preview ?? (checked?.plan === week?.plan ? checked : dirty ? null : week);
-  const blocking = current?.issues.filter((i) => i.blocking) ?? [];
-  const warnings = current?.issues.filter((i) => !i.blocking) ?? [];
+  const issues = current?.issues ?? [];
+  const blocking = issues.filter((i) => i.blocking && !i.overrideKey);
+  const exceptions = issues.filter((i) => i.overrideKey);
+  const warnings = issues.filter((i) => !i.blocking && !i.overrideKey);
+  const exceptionLabel = final ? "accepted" : "to approve";
   async function directory() {
     const [emp, ns] = await Promise.all([
       api.get("/api/admin/employees"),
@@ -171,10 +175,18 @@ export default function Scheduler() {
     setHistory((h) => [...h.slice(-29), week.plan]);
     setWeek({ ...week, plan });
   }
-  function action(a: string) {
-    if (!week) return;
+  function action(a: string, approved = false) {
+    if (!week || busy) return;
+    if (a === "finalize") {
+      if (!current || preview || final || blocking.length) return;
+      if (exceptions.length && !approved) {
+        approval.current?.showModal();
+        return;
+      }
+    }
     if (
       a === "finalize" &&
+      !approved &&
       !confirm(
         "Finalize this version? Check coverage and any warnings first. The saved copy will remain in history.",
       )
@@ -192,6 +204,10 @@ export default function Scheduler() {
         plan: week.plan,
         version: week.version,
         support,
+        acceptedWarnings:
+          a === "finalize" && approved
+            ? exceptions.map((i) => i.overrideKey)
+            : undefined,
       });
       if (a === "generate") {
         setPreview(data);
@@ -381,8 +397,52 @@ export default function Scheduler() {
                     disabled={busy || !current || !!blocking.length}
                     onClick={() => action("finalize")}
                   >
-                    Finalize
+                    {exceptions.length ? "Finalize with warnings" : "Finalize"}
                   </button>
+                  <dialog
+                    ref={approval}
+                    className="sc-approval no-print"
+                    aria-labelledby="approval-title"
+                  >
+                    <h2 id="approval-title">Finalize with warnings?</h2>
+                    <p>
+                      {range(week.week)} · {exceptions.length}{" "}
+                      {exceptions.length === 1 ? "exception" : "exceptions"}
+                    </p>
+                    <ul>
+                      {exceptions.map((i) => (
+                        <li key={i.overrideKey}>{i.message}</li>
+                      ))}
+                    </ul>
+                    <p>
+                      Confirm these exceptions for this version only. Employee
+                      and coverage settings will stay the same.
+                    </p>
+                    <div className="sc-actions">
+                      <button
+                        type="button"
+                        onClick={() => approval.current?.close()}
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        className="primary"
+                        disabled={
+                          busy ||
+                          !current ||
+                          !!blocking.length ||
+                          !exceptions.length
+                        }
+                        onClick={() => {
+                          approval.current?.close();
+                          action("finalize", true);
+                        }}
+                      >
+                        Approve and finalize
+                      </button>
+                    </div>
+                  </dialog>
                 </>
               )}
               {final && !revision && (
@@ -473,6 +533,9 @@ export default function Scheduler() {
                     ? blocking.length + " blocking"
                     : "No blockers") +
                   " · " +
+                  (exceptions.length
+                    ? exceptions.length + " " + exceptionLabel + " · "
+                    : "") +
                   warnings.length +
                   " advisories"
                 : "Checking changes…"}{" "}
@@ -484,8 +547,16 @@ export default function Scheduler() {
                 manually.
               </p>
             )}
-            {[...blocking, ...warnings].map((i, k) => (
-              <div className={i.blocking ? "sc-block" : ""} key={k}>
+            {[...blocking, ...exceptions, ...warnings].map((i, k) => (
+              <div
+                className={
+                  i.overrideKey ? "sc-exception" : i.blocking ? "sc-block" : ""
+                }
+                key={k}
+              >
+                {i.overrideKey && (
+                  <b>{final ? "Accepted" : "Needs approval"} · </b>
+                )}
                 {i.message.replace(
                   /\b((?:Mon|Tue|Wed|Thu|Fri|Sat|Sun) )HAINES\b/g,
                   "$1GSO support",

@@ -72,6 +72,7 @@ export type Week = Header & {
   missed: Record<number, number>;
   issues: {
     blocking: boolean;
+    overrideKey?: string;
     message: string;
     employee?: number;
     miss?: boolean;
