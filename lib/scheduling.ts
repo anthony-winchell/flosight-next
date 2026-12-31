@@ -148,9 +148,9 @@ export function supportExtra(plan: Plan, n: Need) {
 }
 export function boardCell(plan: Plan, n: Need) {
   const extra = supportExtra(plan, n);
-  const assigned = plan.shifts.filter(
-    (a) => same(a, n) || (extra && same(a, extra)),
-  );
+  const assigned = plan.shifts
+    .filter((a) => same(a, n) || (extra && same(a, extra)))
+    .sort((a, b) => Number(a.shadow) - Number(b.shadow));
   const missing = (slot: Need) =>
     Math.max(
       0,

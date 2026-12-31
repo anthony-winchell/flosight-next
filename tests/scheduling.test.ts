@@ -124,3 +124,30 @@ test("day closure restores custom counts, leaves Tuesday alone and protects assi
     /dual/,
   );
 });
+
+test("board lists shadows last without changing saved order or coverage", () => {
+  const need = {
+    day: 1,
+    kind: "OPEN",
+    nest: 1,
+    count: 2,
+    start: 450,
+    end: 870,
+    pair: 0,
+  };
+  const shifts = [true, false, true, false].map((shadow, i) => ({
+    ...a,
+    employee: i + 1,
+    shadow,
+  }));
+  const cell = boardCell({ ...plan, shifts }, need);
+  assert.deepEqual(
+    cell.assigned.map((s) => s.employee),
+    [2, 4, 1, 3],
+  );
+  assert.equal(cell.gap, 0);
+  assert.deepEqual(
+    shifts.map((s) => s.employee),
+    [1, 2, 3, 4],
+  );
+});

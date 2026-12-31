@@ -267,10 +267,8 @@
   border-bottom: 1px solid var(--line);
   padding: 5px;
   overflow-wrap: anywhere;
-  text-align: left;
-}
-.sc-table td {
-  vertical-align: top;
+  text-align: center;
+  vertical-align: middle;
 }
 .sc-table th {
   font-weight: 600;
@@ -288,11 +286,6 @@
 }
 .sc-table.matrix {
   min-width: 1130px;
-}
-.sc-table.matrix th,
-.sc-table.matrix td {
-  text-align: center;
-  vertical-align: middle;
 }
 .sc-table.matrix td {
   padding: 7px 4px;
@@ -339,8 +332,8 @@
   padding: 5px 4px;
   cursor: grab;
   width: 100%;
-  text-align: left;
-  justify-content: start;
+  text-align: center;
+  justify-content: center;
   min-height: 26px;
   font-size: 13px;
   background: transparent;
@@ -599,8 +592,8 @@
 }
 .sc-leave-name {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: space-between;
   padding: 4px;
 }
 .sc-table.matrix .sc-unpaid {
