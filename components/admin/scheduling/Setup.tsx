@@ -8,6 +8,9 @@ import {
   nameOf,
   time,
   label,
+  type Nest,
+  setWeekNest,
+  nestRemovalReason,
   type Plan,
   type Week,
   type Need,
@@ -164,8 +167,69 @@ export function Requests({ week: w, change }: Props) {
     </div>
   );
 }
+export function WeekNests({
+  sites,
+  selected,
+  onToggle,
+  plan,
+  disabled,
+}: {
+  sites: Nest[];
+  selected: number[];
+  onToggle: (site: Nest, include: boolean) => void;
+  plan?: Plan;
+  disabled?: boolean;
+}) {
+  const choices = sites.filter((s) => s.active || selected.includes(s.id));
+  if (!choices.length)
+    return (
+      <p className="hint">
+        Add active combinations under Nests to include them in a week.
+      </p>
+    );
+  return (
+    <fieldset disabled={disabled} className="sc-week-nests">
+      <legend>Nests for this week · {selected.length} selected</legend>
+      <p className="hint">
+        {plan
+          ? "Changes apply to all seven days. Save the draft to keep them."
+          : "Choose the combinations for this draft. You can change them later under Coverage."}
+      </p>
+      <div className="sc-nest-options">
+        {choices.map((site) => {
+          const checked = selected.includes(site.id);
+          const reason =
+            plan && checked ? nestRemovalReason(plan, site.id) : "";
+          return (
+            <label key={site.id}>
+              <input
+                type="checkbox"
+                aria-label={site.name}
+                checked={checked}
+                disabled={!!reason}
+                onChange={(e) => onToggle(site, e.target.checked)}
+              />
+              <i style={{ background: site.color }} />
+              <span>
+                {site.name}
+                {!site.active && " · Inactive"}
+                {reason && <small>{reason}</small>}
+              </span>
+            </label>
+          );
+        })}
+      </div>
+      {!selected.length && (
+        <p className="hint">Only T2 and support coverage will appear.</p>
+      )}
+    </fieldset>
+  );
+}
 export function Coverage({ week: w, change }: Props) {
   const [day, setDay] = useState(1);
+  const selected = rows(w)
+    .filter((n) => n.kind === "OPEN")
+    .map((n) => n.nest);
   const [closureError, setClosureError] = useState("");
   const { plan } = w;
   function patch(n: Need, fields: Partial<Need>) {
@@ -203,6 +267,24 @@ export function Coverage({ week: w, change }: Props) {
   }
   return (
     <div className="sc-panel sc-form">
+      <WeekNests
+        sites={w.sites}
+        selected={selected}
+        plan={plan}
+        onToggle={(site, include) => {
+          if (
+            !include &&
+            !confirm(
+              "Remove " +
+                site.name +
+                " from this week? This clears its coverage settings for all seven days. Other weeks stay unchanged.",
+            )
+          )
+            return;
+          setClosureError("");
+          change(setWeekNest(plan, site, include));
+        }}
+      />
       <h2>Daily coverage</h2>
       <p className="hint">
         Set required headcount and local start times. Zero closes a nest shift.
@@ -332,7 +414,8 @@ export function Coverage({ week: w, change }: Props) {
                       {w.sites
                         .filter(
                           (s) =>
-                            s.active &&
+                            selected.includes(s.id) &&
+                            (s.active || s.id === n.pair) &&
                             s.id !== n.nest &&
                             !plan.needs.some(
                               (v) =>

@@ -239,3 +239,29 @@ export function toggleNestDay(plan: Plan, nest: number, day: number): Plan {
     ),
   };
 }
+
+export function nestRemovalReason(plan: Plan, id: number) {
+  if (plan.shifts.some((s) => s.nest === id))
+    return "Move or remove assigned shifts first.";
+  if (plan.needs.some((n) => n.pair === id || (n.nest === id && n.pair)))
+    return "Unpair dual openings first.";
+  return "";
+}
+
+export function setWeekNest(plan: Plan, site: Nest, include: boolean): Plan {
+  if (plan.needs.some((n) => n.nest === site.id) === include) return plan;
+  if (!include) {
+    const reason = nestRemovalReason(plan, site.id);
+    if (reason) throw Error(reason);
+    return { ...plan, needs: plan.needs.filter((n) => n.nest !== site.id) };
+  }
+  if (!site.active) throw Error("Choose an active nest.");
+  const needs = days.flatMap((_, index) => {
+    const base = { day: index + 1, nest: site.id, count: 1, pair: 0 };
+    return [
+      { ...base, kind: "OPEN", start: 450, end: 870 },
+      { ...base, kind: "CLOSE", start: 870, end: 1260 },
+    ];
+  });
+  return { ...plan, needs: [...plan.needs, ...needs] };
+}

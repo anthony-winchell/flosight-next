@@ -5,6 +5,7 @@ import {
   crewHours,
   setUnpaid,
   toggleNestDay,
+  setWeekNest,
   type Employee,
   boardCell,
   label,
@@ -149,5 +150,42 @@ test("board lists shadows last without changing saved order or coverage", () => 
   assert.deepEqual(
     shifts.map((s) => s.employee),
     [1, 2, 3, 4],
+  );
+});
+
+test("weekly nest selection preserves other rows and protects paired and assigned shifts", () => {
+  const site = {
+    id: 2,
+    name: "New",
+    active: true,
+    color: "#ffddaa",
+    sortOrder: 2,
+  };
+  const first = { ...site, id: 1 };
+  const original = setWeekNest(plan, first, true);
+  const future = setWeekNest(original, site, true);
+  assert.equal(future.needs.length, 28);
+  assert.equal(original.needs.length, 14);
+  assert.equal(future.shifts, original.shifts);
+  assert.equal(setWeekNest(future, site, true), future);
+  assert.throws(() => setWeekNest(future, first, false), /assigned/);
+  assert.throws(
+    () =>
+      setWeekNest(
+        {
+          ...future,
+          needs: future.needs.map((n) =>
+            n.nest === 1 && n.kind === "OPEN" ? { ...n, pair: 2 } : n,
+          ),
+        },
+        site,
+        false,
+      ),
+    /Unpair/,
+  );
+  assert.deepEqual(setWeekNest(future, site, false), original);
+  assert.throws(
+    () => setWeekNest(original, { ...site, active: false }, true),
+    /active/,
   );
 });

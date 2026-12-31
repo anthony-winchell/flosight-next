@@ -20,7 +20,7 @@ import {
   dateAt,
 } from "@/lib/scheduling";
 import Directory, { message } from "./Directory";
-import { Requests, Coverage } from "./Setup";
+import { Requests, Coverage, WeekNests } from "./Setup";
 import { Board, Matrix } from "./Board";
 
 const path = "/api/admin/schedules";
@@ -37,6 +37,7 @@ export default function Scheduler() {
   const [people, setPeople] = useState<Employee[]>([]);
   const [sites, setSites] = useState<Nest[]>([]);
   const [entries, setEntries] = useState<Entry[]>([]);
+  const [newNests, setNewNests] = useState<number[]>([]);
   const [start, setStart] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -68,6 +69,7 @@ export default function Scheduler() {
     ]);
     setPeople(emp.data);
     setSites(ns.data);
+    setNewNests(ns.data.filter((n: Nest) => n.active).map((n: Nest) => n.id));
   }
   async function index() {
     setEntries((await api.get(path)).data);
@@ -219,6 +221,7 @@ export default function Scheduler() {
       }
     });
   }
+  const existing = entries.find((e) => e.week === start);
   const range = (date: string) =>
     shortDate(date) +
     (date.slice(0, 4) !== dateAt(date, 6).slice(0, 4)
@@ -268,42 +271,60 @@ export default function Scheduler() {
         />
       ) : !week || !visible ? (
         <>
-          <div className="sc-panel sc-bar">
-            <div>
-              <h2>New schedule</h2>
-              <p className="hint">
-                Choose any date to start its Monday–Sunday week.
-              </p>
+          <div className="sc-panel">
+            <div className="sc-bar">
+              <div>
+                <h2>New schedule</h2>
+                <p className="hint">
+                  Choose any date to start its Monday–Sunday week.
+                </p>
+              </div>
+              <div className="sc-actions">
+                <input
+                  aria-label="Week starting"
+                  type="date"
+                  value={start}
+                  onChange={(e) =>
+                    setStart(e.target.value ? monday(e.target.value) : "")
+                  }
+                />
+                <button
+                  className="primary"
+                  disabled={busy || !start}
+                  onClick={() =>
+                    run(async () => {
+                      const id =
+                        existing?.id ??
+                        (
+                          await api.post(path, {
+                            week: start,
+                            nestIds: newNests,
+                          })
+                        ).data.id;
+                      await index();
+                      await open(id);
+                    })
+                  }
+                >
+                  <CalendarDays size={16} />
+                  {existing ? "Open week" : "Create draft"}
+                </button>
+              </div>
             </div>
-            <div className="sc-actions">
-              <input
-                aria-label="Week starting"
-                type="date"
-                value={start}
-                onChange={(e) =>
-                  setStart(e.target.value ? monday(e.target.value) : "")
+            {!existing && (
+              <WeekNests
+                sites={sites}
+                selected={newNests}
+                disabled={busy}
+                onToggle={(site, include) =>
+                  setNewNests((ids) =>
+                    include
+                      ? [...ids, site.id]
+                      : ids.filter((id) => id !== site.id),
+                  )
                 }
               />
-              <button
-                className="primary"
-                disabled={busy || !start}
-                onClick={() =>
-                  run(async () => {
-                    const existing = entries.find((e) => e.week === start);
-                    const id =
-                      existing?.id ??
-                      (await api.post(path, { week: start })).data.id;
-                    await index();
-                    await open(id);
-                  })
-                }
-              >
-                <CalendarDays size={16} />
-                {entries.some((e) => e.week === start)
-                  ? "Open week"
-                  : "Create draft"}
-              </button>
-            </div>
+            )}
           </div>
           <div className="sc-panel">
             <h2>Schedule history</h2>
