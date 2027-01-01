@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Lock, Unlock, X } from "lucide-react";
+import { Candidates, type Vacancy } from "./Candidates";
+import { Lock, Unlock, X, UserRoundSearch } from "lucide-react";
 import {
   days,
   slotKey,
@@ -116,9 +117,18 @@ export function Board({ week: w, change, readOnly, checks = w }: Props) {
   }
   const remainingHours = (v: ReturnType<typeof crewHours>[number]) =>
     target(w, v.employee) - v.total;
+  const [vacancy, setVacancy] = useState<Vacancy | null>(null);
   const noStaff = !crew.length;
   return (
     <div className={readOnly ? "" : "sc-workspace"}>
+      {vacancy && !readOnly && (
+        <Candidates
+          week={w}
+          vacancy={vacancy}
+          close={() => setVacancy(null)}
+          apply={change}
+        />
+      )}
       {!readOnly && (
         <div className="sc-picker no-print">
           <div className="sc-bar">
@@ -214,7 +224,7 @@ export function Board({ week: w, change, readOnly, checks = w }: Props) {
               ? "Add active employees in the Employees tab."
               : pick
                 ? "Tap a slot to place. Select a second shift to swap. Amber cells indicate potential conflicts."
-                : "Drag a name or select it and tap a slot. Select an existing shift to move it. Save after unlocking before moving a saved lock."}
+                : "Tap an opening for suggestions, or drag a name to a slot. Select an existing shift to move it. Save after unlocking before moving a saved lock."}
           </p>
           {error && <p role="alert">{error}</p>}
         </div>
@@ -416,6 +426,23 @@ export function Board({ week: w, change, readOnly, checks = w }: Props) {
                                       >
                                         S
                                       </button>
+                                      {!a.shadow && !closed && (
+                                        <button
+                                          title="Find replacement"
+                                          onClick={() => {
+                                            select(null);
+                                            setVacancy({
+                                              need:
+                                                extra && same(extra, a)
+                                                  ? extra
+                                                  : n,
+                                              replace: a,
+                                            });
+                                          }}
+                                        >
+                                          <UserRoundSearch size={13} />
+                                        </button>
+                                      )}
                                       <button
                                         title="Remove"
                                         onClick={() => patch(a)}
@@ -432,12 +459,14 @@ export function Board({ week: w, change, readOnly, checks = w }: Props) {
                         {canDrop && (
                           <button
                             className="sc-slot-target no-print"
-                            tabIndex={pick ? 0 : -1}
+                            tabIndex={
+                              pick || gap || n.kind === "SUPPORT" ? 0 : -1
+                            }
                             aria-label={d + " " + label(n, sites) + " add"}
                             onClick={() =>
                               pick
                                 ? place(destination)
-                                : setError("Select a person or shift first.")
+                                : setVacancy({ need: destination })
                             }
                           />
                         )}
