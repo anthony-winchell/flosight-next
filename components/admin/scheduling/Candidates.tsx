@@ -43,7 +43,7 @@ export function Candidates({
     dialog.current?.showModal();
     api
       .post<Candidate[]>(
-        "/api/admin/schedules/" + week.id + "/candidates",
+        "/api/admin/schedules/" + (week.id===0?"practice":week.id) + "/candidates",
         { plan: week.plan, version: week.version, slot: need },
         { signal: controller.signal },
       )
