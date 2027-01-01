@@ -15,6 +15,7 @@ import {
   type Entry,
   type Week,
   type Plan,
+  days,
   monday,
   summary,
   slotKey,
@@ -24,6 +25,7 @@ import {
 } from "@/lib/scheduling";
 import Directory, { message } from "./Directory";
 import { Requests, Coverage, WeekNests } from "./Setup";
+import { Comparison, Capacity } from "./Comparison";
 import { Board, Matrix } from "./Board";
 
 const path = "/api/admin/schedules";
@@ -49,6 +51,8 @@ export default function Scheduler() {
   const [revision, setRevision] = useState(0);
   const [history, setHistory] = useState<Plan[]>([]);
   const [future, setFuture] = useState<Plan[]>([]);
+  const [mode, setMode] = useState("gaps");
+  const [selected, setSelected] = useState<number[]>([]);
   const [support, setSupport] = useState(false);
   const [preview, setPreview] = useState<Week | null>(null);
   const [checked, setChecked] = useState<Week | null>(null);
@@ -146,6 +150,11 @@ export default function Scheduler() {
     };
   }, [week, dirty, preview]);
   function install(data: Week | null) {
+    if (data?.id !== week?.id) {
+      setMode("gaps");
+      setSelected([]);
+      setSupport(false);
+    }
     setSaved(data);
     setWeek(data);
     setPreview(null);
@@ -212,6 +221,8 @@ export default function Scheduler() {
         plan: week.plan,
         version: week.version,
         support,
+        gapsOnly: mode === "gaps",
+        days: mode === "days" ? selected : [],
         acceptedWarnings:
           a === "finalize" && approved
             ? exceptions.map((i) => i.overrideKey)
@@ -582,6 +593,34 @@ export default function Scheduler() {
             </div>
             {!final && !preview && (
               <div className="sc-actions">
+                <select
+                  aria-label="Generation mode"
+                  value={mode}
+                  onChange={(e) => setMode(e.target.value)}
+                >
+                  <option value="gaps">Fill gaps only</option>
+                  <option value="full">Replace unlocked shifts</option>
+                  <option value="days">Replace selected days</option>
+                </select>
+                {mode === "days" && (
+                  <div className="sc-days">
+                    {days.map((day, i) => (
+                      <button
+                        key={day}
+                        aria-pressed={selected.includes(i + 1)}
+                        onClick={() =>
+                          setSelected((s) =>
+                            s.includes(i + 1)
+                              ? s.filter((n) => n !== i + 1)
+                              : [...s, i + 1],
+                          )
+                        }
+                      >
+                        {day}
+                      </button>
+                    ))}
+                  </div>
+                )}
                 <label>
                   <input
                     type="checkbox"
@@ -591,7 +630,9 @@ export default function Scheduler() {
                   Fill spare hours with support
                 </label>
                 <button
-                  disabled={busy || !current}
+                  disabled={
+                    busy || !current || (mode === "days" && !selected.length)
+                  }
                   onClick={() => action("generate")}
                 >
                   <Sparkles size={15} />
@@ -607,7 +648,7 @@ export default function Scheduler() {
                   onClick={() => {
                     setFuture([]);
                     setHistory((h) => [...h, week.plan]);
-                    setWeek(preview);
+                    setWeek({ ...week, plan: preview.plan });
                     setChecked(preview);
                     setPreview(null);
                     setEpoch((v) => v + 1);
@@ -618,19 +659,13 @@ export default function Scheduler() {
               </div>
             )}
           </div>
-          {preview && (
-            <div className="sc-panel no-print">
-              <b>
-                {preview.plan.shifts.filter((a) => a.locked).length} locked ·{" "}
-                {preview.plan.shifts.filter((a) => !a.locked).length} proposed
-                shifts
-              </b>
-              <p className="hint">
-                Only unlocked assignments are replaced. Coverage comes first,
-                then eligibility, location ranks, requests and prior misses.
-                Check the review matrix before applying and saving.
-              </p>
-            </div>
+          {preview ? (
+            <Comparison
+              before={checked?.plan === week.plan ? checked : week}
+              after={preview}
+            />
+          ) : (
+            !final && <Capacity week={week} />
           )}
           {!stats ? (
             <div className="sc-metrics no-print">
