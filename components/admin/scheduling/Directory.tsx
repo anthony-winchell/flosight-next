@@ -193,7 +193,7 @@ export default function Directory({
           <p className="hint">
             Drag a row or use the arrows to save a custom order.
             {team
-              ? " Sort A–Z restores first-name order. The crew picker keeps employees at 40 hours or more first."
+              ? " Sort A–Z restores first-name order. The crew picker has separate sorting options."
               : " This sets the order on the weekly board."}
           </p>
           {team && (

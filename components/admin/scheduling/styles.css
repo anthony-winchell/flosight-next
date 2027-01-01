@@ -688,3 +688,21 @@
 .sc-nest-options small {
   display: block;
 }
+.sc-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.sc-metrics>div{padding:12px 16px;background:var(--card);border:1px solid var(--line);border-radius:12px;font-size:13px;color:var(--soft)}
+.sc-metrics b{display:block;color:var(--accent);font-size:22px;font-variant-numeric:tabular-nums}
+.sc-metrics .attention,.sc-gap,.scheduler .sc-over{color:#ffcb79}
+.sc-gap{font-size:13px;display:block;background:#45351e;border-radius:5px;padding:3px}
+.sc-workspace{min-width:0}
+.sc-workspace .sc-picker select{margin-top:6px;width:100%}
+.scheduler .sc-highlight{outline:2px solid #91dfd0}
+.scheduler .sc-invalid{outline:2px solid #ff8579}
+.scheduler [data-cell]:focus,.scheduler [data-person]:focus{outline:3px solid #ffcb79;outline-offset:-4px}
+@media screen and (min-width:1000px){
+.sc-workspace{display:grid;grid-template-columns:210px minmax(0,1fr);gap:12px}
+.sc-workspace>.hint{grid-column:2}
+.sc-workspace .sc-picker{margin:0;display:flex;flex-direction:column;max-height:76vh;align-self:start}
+.sc-workspace .sc-roster{display:grid;grid-template-columns:minmax(0,1fr);max-height:none}
+.sc-workspace .sc-roster button{flex-direction:column;align-items:start;text-align:left}
+.sc-workspace .sc-picker .hint{font-size:12px}
+}

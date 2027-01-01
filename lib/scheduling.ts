@@ -71,6 +71,8 @@ export type Week = Header & {
   plan: Plan;
   missed: Record<number, number>;
   issues: {
+    slot?: Slot;
+    missing?: number;
     blocking: boolean;
     overrideKey?: string;
     message: string;
@@ -264,4 +266,54 @@ export function setWeekNest(plan: Plan, site: Nest, include: boolean): Plan {
     ];
   });
   return { ...plan, needs: [...plan.needs, ...needs] };
+}
+
+export function summary(w: Week) {
+  const required = w.plan.needs.reduce((sum, n) => sum + n.count, 0);
+  const missing = w.issues.reduce((sum, i) => sum + (i.missing ?? 0), 0);
+  const staff = crewHours(
+    w.plan,
+    w.people.filter((e) => e.active),
+  );
+  const targets = staff.map(
+    ({ employee: e, total }) =>
+      (w.plan.rules.find((r) => r.employee === e.id)?.hours ?? e.weeklyHours) -
+      total,
+  );
+  return {
+    required,
+    missing,
+    covered: required - missing,
+    under: targets.filter((t) => t > 0).length,
+    over: targets.filter((t) => t < 0).length,
+    at: targets.filter((t) => t === 0).length,
+    count: staff.length,
+    remaining: targets.reduce((sum, t) => sum + Math.max(t, 0), 0),
+    blockers: w.issues.filter((i) => i.blocking && !i.overrideKey).length,
+  };
+}
+export function slotKey(s: Slot) {
+  return [s.day, s.kind === "HAINES" ? "SUPPORT" : s.kind, s.nest].join("-");
+}
+export function copyWeek(source: Week, dest: Week, assignments: boolean): Plan {
+  if (
+    source.plan.needs.some(
+      (n) => n.nest && !dest.sites.some((s) => s.id === n.nest && s.active),
+    )
+  )
+    throw Error("The source includes inactive nests. Choose another week.");
+  if (
+    assignments &&
+    source.plan.shifts.some(
+      (a) => !dest.people.some((e) => e.id === a.employee && e.active),
+    )
+  )
+    throw Error("Inactive employees found. Copy coverage only.");
+  return {
+    ...dest.plan,
+    needs: source.plan.needs,
+    shifts: assignments
+      ? source.plan.shifts.map((a) => ({ ...a, locked: false }))
+      : [],
+  };
 }

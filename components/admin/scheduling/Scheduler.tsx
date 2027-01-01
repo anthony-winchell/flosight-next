@@ -16,6 +16,9 @@ import {
   type Week,
   type Plan,
   monday,
+  summary,
+  slotKey,
+  copyWeek,
   shortDate,
   dateAt,
 } from "@/lib/scheduling";
@@ -45,6 +48,7 @@ export default function Scheduler() {
   const [week, setWeek] = useState<Week | null>(null);
   const [revision, setRevision] = useState(0);
   const [history, setHistory] = useState<Plan[]>([]);
+  const [future, setFuture] = useState<Plan[]>([]);
   const [support, setSupport] = useState(false);
   const [preview, setPreview] = useState<Week | null>(null);
   const [checked, setChecked] = useState<Week | null>(null);
@@ -146,6 +150,7 @@ export default function Scheduler() {
     setWeek(data);
     setPreview(null);
     setHistory([]);
+    setFuture([]);
     setChecked(null);
     setReviewError("");
     setEpoch((v) => v + 1);
@@ -174,6 +179,7 @@ export default function Scheduler() {
     if (!week || preview || final || busy) return;
     setError("");
     setReviewError("");
+    setFuture([]);
     setHistory((h) => [...h.slice(-29), week.plan]);
     setWeek({ ...week, plan });
   }
@@ -219,6 +225,23 @@ export default function Scheduler() {
         install(data);
         await index();
       }
+    });
+  }
+  const stats = current && summary(current);
+  const prior = entries.find((e) => week && e.week === dateAt(week.week, -7));
+  function jump(issue: Week["issues"][number]) {
+    setView(issue.slot ? "Board" : issue.employee ? "Review" : "Coverage");
+    requestAnimationFrame(() => {
+      const el = document.querySelector<HTMLElement>(
+        ".scheduler .no-print " +
+          (issue.slot
+            ? '[data-cell="' + slotKey(issue.slot) + '"]'
+            : issue.employee
+              ? '[data-person="' + issue.employee + '"]'
+              : ".sc-days button"),
+      );
+      el?.focus({ preventScroll: true });
+      el?.scrollIntoView({ block: "center", inline: "center" });
     });
   }
   const existing = entries.find((e) => e.week === start);
@@ -368,6 +391,29 @@ export default function Scheduler() {
         <>
           <div className="sc-bar">
             <div>
+              <div className="sc-actions">
+                {[-7, 7].map((offset) => {
+                  const date = dateAt(week.week, offset),
+                    entry = entries.find((e) => e.week === date);
+                  return (
+                    <button
+                      key={offset}
+                      disabled={busy || !!preview}
+                      title={range(date)}
+                      onClick={() => {
+                        if (!leave()) return;
+                        if (entry) run(() => open(entry.id));
+                        else {
+                          navigate("Weeks");
+                          setStart(date);
+                        }
+                      }}
+                    >
+                      {offset < 0 ? "‹ Previous" : "Next ›"}
+                    </button>
+                  );
+                })}
+              </div>
               <h2>{range(week.week)}</h2>
               <span className="sc-badge">
                 {revision
@@ -398,6 +444,7 @@ export default function Scheduler() {
                     onClick={() => {
                       setReviewError("");
                       setError("");
+                      setFuture((f) => [week.plan, ...f]);
                       setWeek({ ...week, plan: history.at(-1)! });
                       setHistory(history.slice(0, -1));
                       setEpoch((v) => v + 1);
@@ -406,6 +453,48 @@ export default function Scheduler() {
                     <Undo2 size={15} />
                     Undo
                   </button>
+                  <button
+                    disabled={!future.length || busy}
+                    onClick={() => {
+                      setHistory((h) => [...h, week.plan]);
+                      setWeek({ ...week, plan: future[0] });
+                      setFuture((f) => f.slice(1));
+                      setReviewError("");
+                      setEpoch((v) => v + 1);
+                    }}
+                  >
+                    Redo
+                  </button>
+                  {prior && !week.plan.shifts.length && (
+                    <select
+                      aria-label="Copy previous week"
+                      disabled={busy}
+                      value=""
+                      onChange={(e) => {
+                        const mode = e.target.value;
+                        if (
+                          !mode ||
+                          !confirm(
+                            "Replace coverage with last week's settings? This week's requests stay. Copied shifts will be unlocked.",
+                          )
+                        )
+                          return;
+                        run(async () => {
+                          const source = (
+                            await api.get<Week>(path + "/" + prior.id)
+                          ).data;
+                          change(copyWeek(source, week, mode === "all"));
+                          setEpoch((v) => v + 1);
+                        });
+                      }}
+                    >
+                      <option value="">
+                        Copy prior {prior.status === "DRAFT" ? "draft" : "week"}
+                      </option>
+                      <option value="coverage">Coverage only</option>
+                      <option value="all">Coverage and shifts</option>
+                    </select>
+                  )}
                   <button
                     disabled={!dirty || busy}
                     className="primary"
@@ -516,6 +605,7 @@ export default function Scheduler() {
                 <button
                   className="primary"
                   onClick={() => {
+                    setFuture([]);
                     setHistory((h) => [...h, week.plan]);
                     setWeek(preview);
                     setChecked(preview);
@@ -542,6 +632,44 @@ export default function Scheduler() {
               </p>
             </div>
           )}
+          {!stats ? (
+            <div className="sc-metrics no-print">
+              <div role="status">
+                {reviewError ? "Review unavailable" : "Updating coverage…"}
+                <b>—</b>
+              </div>
+            </div>
+          ) : (
+            <div className="sc-metrics no-print">
+              <div>
+                Required positions
+                <b>
+                  {stats.covered} / {stats.required}
+                </b>
+              </div>
+              <div>
+                Open positions
+                <b className={stats.missing ? "attention" : ""}>
+                  {stats.missing}
+                </b>
+              </div>
+              <div>
+                At target
+                <b>
+                  {stats.at} / {stats.count}
+                </b>
+              </div>
+              <div>
+                Hours to assign<b>{stats.remaining}h</b>
+              </div>
+              <div>
+                Under / over target
+                <b>
+                  {stats.under} / {stats.over}
+                </b>
+              </div>
+            </div>
+          )}
           {reviewError && <p role="alert">{reviewError}</p>}
           <details
             className="sc-checks no-print"
@@ -559,7 +687,9 @@ export default function Scheduler() {
                     : "") +
                   warnings.length +
                   " advisories"
-                : "Checking changes…"}{" "}
+                : reviewError
+                  ? "Review unavailable"
+                  : "Checking changes…"}{" "}
               · Schedule checks
             </summary>
             {!visible.priorNeeds.length && (
@@ -578,6 +708,11 @@ export default function Scheduler() {
                 {i.overrideKey && (
                   <b>{final ? "Accepted" : "Needs approval"} · </b>
                 )}
+                {(i.slot || i.employee) && (
+                  <button onClick={() => jump(i)}>
+                    {i.slot ? "Show shift" : "Show employee"}
+                  </button>
+                )}{" "}
                 {i.message.replace(
                   /\b((?:Mon|Tue|Wed|Thu|Fri|Sat|Sun) )HAINES\b/g,
                   "$1GSO support",
@@ -590,6 +725,7 @@ export default function Scheduler() {
               <Board
                 key={epoch}
                 week={visible}
+                checks={current}
                 change={change}
                 readOnly={!!preview || final}
               />

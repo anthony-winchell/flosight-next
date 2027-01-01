@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Lock, Unlock, X } from "lucide-react";
 import {
   days,
+  slotKey,
   boardCell,
   crewHours,
   setUnpaid,
@@ -20,7 +21,12 @@ import {
   type Employee,
 } from "@/lib/scheduling";
 
-type Props = { week: Week; change: (p: Plan) => void; readOnly: boolean };
+type Props = {
+  checks?: Week | null;
+  week: Week;
+  change: (p: Plan) => void;
+  readOnly: boolean;
+};
 type Pick = { employee: number; from: Shift | null };
 const colors: Record<string, string> = {
   T2: "#c5d8ec",
@@ -57,9 +63,10 @@ export function rows(w: Week) {
     .filter((n) => n.day === 1 && n.kind !== "HAINES")
     .sort((a, b) => score(a) - score(b));
 }
-export function Board({ week: w, change, readOnly }: Props) {
+export function Board({ week: w, change, readOnly, checks = w }: Props) {
   const [pick, setPick] = useState<Pick | null>(null);
   const [error, setError] = useState("");
+  const [filter, setFilter] = useState("Remaining hours");
   const [query, setQuery] = useState("");
   const { plan, sites } = w;
   const crew = roster(w);
@@ -107,9 +114,11 @@ export function Board({ week: w, change, readOnly }: Props) {
       ),
     });
   }
+  const remainingHours = (v: ReturnType<typeof crewHours>[number]) =>
+    target(w, v.employee) - v.total;
   const noStaff = !crew.length;
   return (
-    <>
+    <div className={readOnly ? "" : "sc-workspace"}>
       {!readOnly && (
         <div className="sc-picker no-print">
           <div className="sc-bar">
@@ -129,6 +138,21 @@ export function Board({ week: w, change, readOnly }: Props) {
               />
             )}
           </div>
+          <select
+            aria-label="Crew order"
+            value={filter}
+            onChange={(e) => setFilter(e.target.value)}
+          >
+            {[
+              "Remaining hours",
+              "Under target",
+              "Over target",
+              "40 hours first",
+              "Directory",
+            ].map((v) => (
+              <option key={v}>{v}</option>
+            ))}
+          </select>
           <div className="sc-roster">
             {crewHours(
               plan,
@@ -137,28 +161,53 @@ export function Board({ week: w, change, readOnly }: Props) {
                   e.active &&
                   nameOf(e).toLowerCase().includes(query.toLowerCase()),
               ),
-            ).map(({ employee: e, total, worked, unpaid }) => {
-              return (
-                <button
-                  className={total >= 40 ? "sc-full" : undefined}
-                  key={e.id}
-                  draggable
-                  aria-pressed={pick?.employee === e.id && !pick.from}
-                  onDragStart={(event) => {
-                    event.dataTransfer.setData("text/plain", String(e.id));
-                    select({ employee: e.id, from: null });
-                  }}
-                  onClick={() => select({ employee: e.id, from: null })}
-                >
-                  {nameOf(e)}
-                  {e.role === "T2" ? " · T2" : e.isTraining ? " · Trainee" : ""}
-                  <small>
-                    {total}/{target(w, e)}h
-                    {unpaid > 0 && ` · ${worked} worked + ${unpaid} unpaid`}
-                  </small>
-                </button>
-              );
-            })}
+            )
+              .filter((v) =>
+                filter === "Under target"
+                  ? remainingHours(v) > 0
+                  : filter === "Over target"
+                    ? remainingHours(v) < 0
+                    : true,
+              )
+              .sort((a, b) =>
+                filter === "40 hours first"
+                  ? 0
+                  : filter === "Directory"
+                    ? crew.indexOf(a.employee) - crew.indexOf(b.employee)
+                    : remainingHours(b) - remainingHours(a),
+              )
+              .map(({ employee: e, total, worked, unpaid }) => {
+                return (
+                  <button
+                    className={
+                      total === target(w, e)
+                        ? "sc-full"
+                        : total > target(w, e)
+                          ? "sc-over"
+                          : undefined
+                    }
+                    key={e.id}
+                    draggable
+                    aria-pressed={pick?.employee === e.id && !pick.from}
+                    onDragStart={(event) => {
+                      event.dataTransfer.setData("text/plain", String(e.id));
+                      select({ employee: e.id, from: null });
+                    }}
+                    onClick={() => select({ employee: e.id, from: null })}
+                  >
+                    {nameOf(e)}
+                    {e.role === "T2"
+                      ? " · T2"
+                      : e.isTraining
+                        ? " · Trainee"
+                        : ""}
+                    <small>
+                      {total}/{target(w, e)}h
+                      {unpaid > 0 && ` · ${worked} worked + ${unpaid} unpaid`}
+                    </small>
+                  </button>
+                );
+              })}
           </div>
           <p className="hint">
             {noStaff
@@ -206,10 +255,18 @@ export function Board({ week: w, change, readOnly }: Props) {
                         n.nest > 0 &&
                         n.kind === "OPEN",
                     );
-                    const { assigned, gap, destination, extra } = boardCell(
-                      plan,
-                      n,
+                    const {
+                      assigned,
+                      gap: rawGap,
+                      destination,
+                      extra,
+                    } = boardCell(plan, n);
+                    const problems = checks?.issues.filter(
+                      (v) => v.slot && slotKey(v.slot) === slotKey(n),
                     );
+                    const gap = problems?.some((v) => v.missing)
+                      ? problems.reduce((sum, v) => sum + (v.missing ?? 0), 0)
+                      : rawGap;
                     const closed = !n.count && (n.nest > 0 || n.kind === "T2");
                     const paired = sites.find(
                       (s) => s.id === (cover?.nest || n.pair),
@@ -244,6 +301,8 @@ export function Board({ week: w, change, readOnly }: Props) {
                     return (
                       <td
                         key={d}
+                        data-cell={slotKey(n)}
+                        tabIndex={-1}
                         data-slot={canDrop || undefined}
                         data-adding={
                           (canDrop && pick && !pick.from) || undefined
@@ -281,6 +340,15 @@ export function Board({ week: w, change, readOnly }: Props) {
                               key={a.employee}
                               className={
                                 "sc-shift" +
+                                (pick?.employee === a.employee
+                                  ? " sc-highlight"
+                                  : "") +
+                                (problems?.some(
+                                  (v) =>
+                                    v.blocking && v.employee === a.employee,
+                                )
+                                  ? " sc-invalid"
+                                  : "") +
                                 (pick?.from === a ? " selected" : "")
                               }
                               style={{ borderLeftColor: color }}
@@ -373,7 +441,9 @@ export function Board({ week: w, change, readOnly }: Props) {
                             }
                           />
                         )}
-                        {readOnly && gap > 0 && <small>{gap} open</small>}
+                        {checks && gap > 0 && (
+                          <strong className="sc-gap">{gap} open</strong>
+                        )}
                       </td>
                     );
                   })}
@@ -453,7 +523,7 @@ export function Board({ week: w, change, readOnly }: Props) {
           ? ""
           : "S marks a shadow. Locks keep assignments during generation."}
       </p>
-    </>
+    </div>
   );
 }
 
@@ -479,7 +549,7 @@ export function Matrix({ week: w }: { week: Week }) {
         </thead>
         <tbody>
           {roster(w).map((e) => (
-            <tr key={e.id}>
+            <tr key={e.id} tabIndex={-1} data-person={e.id}>
               <th>{nameOf(e)}</th>
               {[0, 1, 2, 3, 4, 5, 6, 7].map((d) => {
                 const a = (d ? w.plan.shifts : w.prior).find(
