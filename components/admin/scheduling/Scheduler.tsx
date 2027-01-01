@@ -38,13 +38,16 @@ function today() {
   return monday(dt);
 }
 export default function Scheduler() {
-  const [expanded,setExpanded]=useState(false)
-  useEffect(()=>{
-   if(!expanded)return
-   function escape(e:KeyboardEvent){if(e.key==="Escape"&&!document.querySelector("dialog[open]"))setExpanded(false)}
-   window.addEventListener("keydown",escape)
-   return ()=>window.removeEventListener("keydown",escape)
-  },[expanded])
+  const [expanded, setExpanded] = useState(false);
+  useEffect(() => {
+    if (!expanded) return;
+    function escape(e: KeyboardEvent) {
+      if (e.key === "Escape" && !document.querySelector("dialog[open]"))
+        setExpanded(false);
+    }
+    window.addEventListener("keydown", escape);
+    return () => window.removeEventListener("keydown", escape);
+  }, [expanded]);
   const [section, setSection] = useState("Weeks");
   const [view, setView] = useState("Board");
   const [people, setPeople] = useState<Employee[]>([]);
@@ -378,14 +381,27 @@ export default function Scheduler() {
     ", " +
     dateAt(date, 6).slice(0, 4);
   return (
-    <div className={"scheduler"+(week?" sc-edit":"")+(week&&expanded?" sc-expanded":"")}>
+    <div
+      className={
+        "scheduler" +
+        (week ? " sc-edit" : "") +
+        (week && expanded ? " sc-expanded" : "")
+      }
+    >
       <div className="sc-bar no-print">
         <div>
           <div className="eyebrow">KMCO / Central Florida</div>
           <h1>Scheduling</h1>
         </div>
         <div className="sc-tabs">
-          {week&&<button aria-pressed={expanded} onClick={()=>setExpanded(v=>!v)}>{expanded?"Exit full screen":"Full screen"}</button>}
+          {week && (
+            <button
+              aria-pressed={expanded}
+              onClick={() => setExpanded((v) => !v)}
+            >
+              {expanded ? "Exit full screen" : "Full screen"}
+            </button>
+          )}
           {["Weeks", "Employees", "Nests"].map((t) => (
             <button
               key={t}
@@ -550,17 +566,6 @@ export default function Scheduler() {
               </span>
             </div>
             <div className="sc-actions no-print">
-              {!revision && !preview && (
-                <button
-                  disabled={busy}
-                  title="Reload week"
-                  onClick={() => {
-                    if (leave()) run(() => open(week.id));
-                  }}
-                >
-                  <RefreshCcw size={15} /> Reload
-                </button>
-              )}
               {!final && !preview && (
                 <>
                   <button
@@ -589,53 +594,6 @@ export default function Scheduler() {
                   >
                     Redo
                   </button>
-                  {entries.length > 1 && !week.plan.shifts.length && (
-                    <select
-                      aria-label="Use week as template"
-                      value=""
-                      disabled={busy}
-                      onChange={(e) => {
-                        const [id, mode] = e.target.value.split("/");
-                        if (
-                          !id ||
-                          !confirm(
-                            "Replace coverage? This week's requests stay. Copied shifts will be unlocked.",
-                          )
-                        )
-                          return;
-                        run(async () => {
-                          const source = (await api.get<Week>(path + "/" + id))
-                            .data;
-                          change(copyWeek(source, week, mode === "all"));
-                          setEpoch((v) => v + 1);
-                        });
-                      }}
-                    >
-                      <option value="">Use week as template</option>
-                      {entries
-                        .filter((e) => e.id !== week.id)
-                        .map((e) => (
-                          <optgroup
-                            key={e.id}
-                            label={
-                              (e.week === dateAt(week.week, -7)
-                                ? "Prior week · "
-                                : "") +
-                              range(e.week) +
-                              " · " +
-                              e.status
-                            }
-                          >
-                            <option value={e.id + "/coverage"}>
-                              Coverage only
-                            </option>
-                            <option value={e.id + "/all"}>
-                              Coverage and shifts
-                            </option>
-                          </optgroup>
-                        ))}
-                    </select>
-                  )}
                   <label>
                     <input
                       type="checkbox"
@@ -710,36 +668,6 @@ export default function Scheduler() {
                   Reopen
                 </button>
               )}
-              {!preview && versions.length > 0 && (
-                <select
-                  disabled={busy}
-                  aria-label="Compare with publication"
-                  value={comparison?.version ?? ""}
-                  onChange={(e) => {
-                    const revision = Number(e.target.value);
-                    if (!revision) {
-                      setComparison(null);
-                      return;
-                    }
-                    run(async () =>
-                      setComparison(
-                        (
-                          await api.get<Week>(path + "/" + week.id, {
-                            params: { revision },
-                          })
-                        ).data,
-                      ),
-                    );
-                  }}
-                >
-                  <option value="">Compare publication</option>
-                  {versions.map((v) => (
-                    <option key={v} value={v}>
-                      Published v{v}
-                    </option>
-                  ))}
-                </select>
-              )}
               {!preview && (
                 <button onClick={() => window.print()}>
                   <Printer size={15} />
@@ -760,54 +688,178 @@ export default function Scheduler() {
                 </button>
               ))}
             </div>
-            {!final && !preview && (
-              <div className="sc-actions">
-                <select
-                  aria-label="Generation mode"
-                  value={mode}
-                  onChange={(e) => setMode(e.target.value)}
-                >
-                  <option value="gaps">Fill gaps only</option>
-                  <option value="full">Replace unlocked shifts</option>
-                  <option value="days">Replace selected days</option>
-                </select>
-                {mode === "days" && (
-                  <div className="sc-days">
-                    {days.map((day, i) => (
-                      <button
-                        key={day}
-                        aria-pressed={selected.includes(i + 1)}
-                        onClick={() =>
-                          setSelected((s) =>
-                            s.includes(i + 1)
-                              ? s.filter((n) => n !== i + 1)
-                              : [...s, i + 1],
-                          )
-                        }
+            {!preview && (
+              <details className="sc-options" key={week.id}>
+                <summary>Schedule tools</summary>
+                <div className="sc-actions">
+                  {" "}
+                  {!final && !preview && (
+                    <div className="sc-actions">
+                      <select
+                        aria-label="Generation mode"
+                        value={mode}
+                        onChange={(e) => setMode(e.target.value)}
                       >
-                        {day}
+                        <option value="gaps">Fill gaps only</option>
+                        <option value="full">Replace unlocked shifts</option>
+                        <option value="days">Replace selected days</option>
+                      </select>
+                      {mode === "days" && (
+                        <div className="sc-days">
+                          {days.map((day, i) => (
+                            <button
+                              key={day}
+                              aria-pressed={selected.includes(i + 1)}
+                              onClick={() =>
+                                setSelected((s) =>
+                                  s.includes(i + 1)
+                                    ? s.filter((n) => n !== i + 1)
+                                    : [...s, i + 1],
+                                )
+                              }
+                            >
+                              {day}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={support}
+                          onChange={(e) => setSupport(e.target.checked)}
+                        />{" "}
+                        Fill spare hours with support
+                      </label>
+                      <button
+                        disabled={
+                          busy ||
+                          !current ||
+                          (mode === "days" && !selected.length)
+                        }
+                        onClick={() => action("generate")}
+                      >
+                        <Sparkles size={15} />
+                        Generate preview
                       </button>
-                    ))}
-                  </div>
-                )}
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={support}
-                    onChange={(e) => setSupport(e.target.checked)}
-                  />{" "}
-                  Fill spare hours with support
-                </label>
-                <button
-                  disabled={
-                    busy || !current || (mode === "days" && !selected.length)
-                  }
-                  onClick={() => action("generate")}
-                >
-                  <Sparkles size={15} />
-                  Generate preview
-                </button>
-              </div>
+                    </div>
+                  )}
+                  {!preview && versions.length > 0 && (
+                    <select
+                      disabled={busy}
+                      aria-label="Compare with publication"
+                      value={comparison?.version ?? ""}
+                      onChange={(e) => {
+                        const revision = Number(e.target.value);
+                        if (!revision) {
+                          setComparison(null);
+                          return;
+                        }
+                        run(async () =>
+                          setComparison(
+                            (
+                              await api.get<Week>(path + "/" + week.id, {
+                                params: { revision },
+                              })
+                            ).data,
+                          ),
+                        );
+                      }}
+                    >
+                      <option value="">Compare publication</option>
+                      {versions.map((v) => (
+                        <option key={v} value={v}>
+                          Published v{v}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                  {!revision && !preview && (
+                    <button
+                      disabled={busy}
+                      title="Reload week"
+                      onClick={() => {
+                        if (leave()) run(() => open(week.id));
+                      }}
+                    >
+                      <RefreshCcw size={15} /> Reload
+                    </button>
+                  )}
+                  {!final && (
+                    <>
+                      {entries.length > 1 && !week.plan.shifts.length && (
+                        <select
+                          aria-label="Use week as template"
+                          value=""
+                          disabled={busy}
+                          onChange={(e) => {
+                            const [id, mode] = e.target.value.split("/");
+                            if (
+                              !id ||
+                              !confirm(
+                                "Replace coverage? This week's requests stay. Copied shifts will be unlocked.",
+                              )
+                            )
+                              return;
+                            run(async () => {
+                              const source = (
+                                await api.get<Week>(path + "/" + id)
+                              ).data;
+                              change(copyWeek(source, week, mode === "all"));
+                              setEpoch((v) => v + 1);
+                            });
+                          }}
+                        >
+                          <option value="">Use week as template</option>
+                          {entries
+                            .filter((e) => e.id !== week.id)
+                            .map((e) => (
+                              <optgroup
+                                key={e.id}
+                                label={
+                                  (e.week === dateAt(week.week, -7)
+                                    ? "Prior week · "
+                                    : "") +
+                                  range(e.week) +
+                                  " · " +
+                                  e.status
+                                }
+                              >
+                                <option value={e.id + "/coverage"}>
+                                  Coverage only
+                                </option>
+                                <option value={e.id + "/all"}>
+                                  Coverage and shifts
+                                </option>
+                              </optgroup>
+                            ))}
+                        </select>
+                      )}
+
+                      <button
+                        disabled={
+                          busy || !week.plan.shifts.some((a) => !a.locked)
+                        }
+                        onClick={() => {
+                          if (
+                            !confirm(
+                              "Remove all unlocked assignments? Locked shifts, coverage and requests stay. You can undo this change.",
+                            )
+                          )
+                            return;
+                          change({
+                            ...week.plan,
+                            shifts: week.plan.shifts.filter((a) => a.locked),
+                          });
+                          setEpoch((v) => v + 1);
+                        }}
+                      >
+                        Clear unlocked shifts
+                      </button>
+                    </>
+                  )}
+                </div>
+              </details>
             )}
             {preview && (
               <div className="sc-actions">

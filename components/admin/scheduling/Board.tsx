@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Candidates, type Vacancy } from "./Candidates";
 import { Lock, Unlock, X, UserRoundSearch } from "lucide-react";
 import {
@@ -68,7 +68,7 @@ export function Board({ week: w, change, readOnly, checks = w }: Props) {
   const [pick, setPick] = useState<Pick | null>(null);
   const [error, setError] = useState("");
   const [filter, setFilter] = useState("40 hours first");
-  const [hover,setHover]=useState<number|null>(null);
+  const [hover, setHover] = useState<number | null>(null);
   const { plan, sites } = w;
   const crew = roster(w);
   const person = (id: number) => w.people.find((e) => e.id === id)!;
@@ -118,6 +118,18 @@ export function Board({ week: w, change, readOnly, checks = w }: Props) {
   const remainingHours = (v: ReturnType<typeof crewHours>[number]) =>
     target(w, v.employee) - v.total;
   const [vacancy, setVacancy] = useState<Vacancy | null>(null);
+  useEffect(() => {
+    if (!pick) return;
+    function cancel(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        e.stopImmediatePropagation();
+        setPick(null);
+        setError("");
+      }
+    }
+    window.addEventListener("keydown", cancel, true);
+    return () => window.removeEventListener("keydown", cancel, true);
+  }, [pick]);
   const noStaff = !crew.length;
   return (
     <div className={readOnly ? "" : "sc-workspace"}>
@@ -137,8 +149,20 @@ export function Board({ week: w, change, readOnly, checks = w }: Props) {
                 ? nameOf(person(pick.employee)) + " selected"
                 : "Assign crew"}
             </b>
-            {pick && <button onClick={()=>select(null)}>Cancel</button>}
+            {pick && <button onClick={() => select(null)}>Cancel</button>}
           </div>
+          {pick && (
+            <div className="sc-selection">
+              <span>
+                {pick.from
+                  ? days[pick.from.day - 1] + " · " + label(pick.from, sites)
+                  : "Pick a shift or unpaid day"}
+              </span>
+              {pick.from && (
+                <button onClick={() => patch(pick.from!)}>Remove shift</button>
+              )}
+            </div>
+          )}
           <select
             aria-label="Crew order"
             value={filter}
@@ -157,7 +181,7 @@ export function Board({ week: w, change, readOnly, checks = w }: Props) {
           <div className="sc-roster">
             {crewHours(
               plan,
-              crew.filter(e=>e.active),
+              crew.filter((e) => e.active),
             )
               .filter((v) =>
                 filter === "Under target"
@@ -183,22 +207,32 @@ export function Board({ week: w, change, readOnly, checks = w }: Props) {
                           ? "sc-over"
                           : undefined
                     }
-                    key={e.id} onMouseEnter={()=>setHover(e.id)} onMouseLeave={()=>setHover(null)}
+                    key={e.id}
+                    onMouseEnter={() => setHover(e.id)}
+                    onMouseLeave={() => setHover(null)}
                     draggable
                     aria-pressed={pick?.employee === e.id && !pick.from}
                     onDragStart={(event) => {
                       event.dataTransfer.setData("text/plain", String(e.id));
                       select({ employee: e.id, from: null });
                     }}
-                    onClick={() => select({ employee: e.id, from: null })}
+                    onClick={() =>
+                      select(
+                        pick?.employee === e.id && !pick.from
+                          ? null
+                          : { employee: e.id, from: null },
+                      )
+                    }
                   >
-                    <span>{nameOf(e)}
-                    {e.role === "T2"
-                      ? " · T2"
-                      : e.isTraining
-                        ? " · Trainee"
-                        : ""}
-                    </span><small>
+                    <span>
+                      {nameOf(e)}
+                      {e.role === "T2"
+                        ? " · T2"
+                        : e.isTraining
+                          ? " · Trainee"
+                          : ""}
+                    </span>
+                    <small>
                       {total}/{target(w, e)}h
                       {unpaid > 0 && ` · ${worked} worked + ${unpaid} unpaid`}
                     </small>
@@ -294,11 +328,26 @@ export function Board({ week: w, change, readOnly, checks = w }: Props) {
                                 p.eligible,
                             ),
                         ));
+                    const hint = closed
+                      ? "Closed"
+                      : absent
+                        ? "Approved time off"
+                        : unqualified
+                          ? "Check role, eligibility or existing shift"
+                          : pick
+                            ? pick.from
+                              ? "Move here or choose a name to swap"
+                              : "Assign here"
+                            : gap
+                              ? "Find crew"
+                              : "Add crew";
                     const canDrop = !readOnly && !closed;
                     return (
                       <td
                         key={d}
-                        data-cell={slotKey(n)} data-vacant={!!checks&&gap>0||undefined}
+                        title={hint}
+                        data-cell={slotKey(n)}
+                        data-vacant={(!!checks && gap > 0) || undefined}
                         tabIndex={-1}
                         data-slot={canDrop || undefined}
                         data-adding={
@@ -337,7 +386,7 @@ export function Board({ week: w, change, readOnly, checks = w }: Props) {
                               key={a.employee}
                               className={
                                 "sc-shift" +
-                                ((pick?.employee??hover) === a.employee
+                                ((pick?.employee ?? hover) === a.employee
                                   ? " sc-highlight"
                                   : "") +
                                 (problems?.some(
@@ -362,6 +411,7 @@ export function Board({ week: w, change, readOnly, checks = w }: Props) {
                             >
                               <button
                                 className="sc-name"
+                                aria-pressed={pick?.from === a}
                                 draggable={!a.locked && !readOnly}
                                 disabled={readOnly || a.locked}
                                 onDragStart={(event) => {
@@ -377,6 +427,9 @@ export function Board({ week: w, change, readOnly, checks = w }: Props) {
                                     : select({ employee: a.employee, from: a })
                                 }
                               >
+                                {a.locked && (
+                                  <Lock size={11} aria-label="Locked" />
+                                )}
                                 {nameOf(person(a.employee))}
                                 {a.shadow ? " · Shadow" : ""}
                                 {extra &&
@@ -449,7 +502,13 @@ export function Board({ week: w, change, readOnly, checks = w }: Props) {
                             tabIndex={
                               pick || gap || n.kind === "SUPPORT" ? 0 : -1
                             }
-                            aria-label={d + " " + label(n, sites) + " add"+(gap?" · "+gap+" vacant":"")}
+                            aria-label={
+                              d +
+                              " " +
+                              label(n, sites) +
+                              " add" +
+                              (gap ? " · " + gap + " vacant" : "")
+                            }
                             onClick={() =>
                               pick
                                 ? place(destination)
@@ -457,7 +516,6 @@ export function Board({ week: w, change, readOnly, checks = w }: Props) {
                             }
                           />
                         )}
-
                       </td>
                     );
                   })}

@@ -749,3 +749,15 @@
  .sc-edit [data-adding] .sc-tools{display:none}
 }
 @media screen { .scheduler.sc-expanded{grid-auto-rows:max-content} }
+.sc-options summary{cursor:pointer;padding:7px 11px;border:1px solid var(--line);border-radius:8px;font-size:14px}
+.sc-options[open]{width:100%;background:var(--card);padding:10px;border-radius:10px}
+.sc-options[open] summary{color:var(--accent);border:none}
+.sc-options>.sc-actions{padding:6px;gap:12px}
+.sc-selection{display:grid;gap:5px;margin:6px 0;color:var(--accent);font-size:13px}
+.sc-edit .sc-picker .sc-bar button{font-size:12px;padding:4px;min-height:26px}
+.sc-edit .sc-table .ready{box-shadow:inset 0 0 0 2px #66c1b9}
+.sc-edit .sc-table .caution{box-shadow:inset 0 0 0 2px #e69762}
+@media screen and (hover:hover) and (pointer:fine){
+ .sc-edit .sc-table tbody tr:first-child .sc-tools{bottom:auto;top:100%}
+ .sc-edit .sc-tools button:hover{background:#315f65}
+}
