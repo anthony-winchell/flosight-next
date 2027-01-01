@@ -37,6 +37,7 @@ export type Rule = {
 };
 export type Slot = { day: number; kind: string; nest: number };
 export type Need = Slot & {
+  single?: { count: number; start: number; end: number };
   reopenCount?: number;
   count: number;
   start: number;

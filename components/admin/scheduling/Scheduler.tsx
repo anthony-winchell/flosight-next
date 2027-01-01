@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, useRef } from "react";
+import { useEffectEvent, useEffect, useState, useRef } from "react";
 import {
   CalendarDays,
   Printer,
@@ -16,6 +16,7 @@ import {
   type Week,
   type Plan,
   days,
+  same,
   monday,
   summary,
   slotKey,
@@ -50,6 +51,9 @@ export default function Scheduler() {
   const [week, setWeek] = useState<Week | null>(null);
   const [revision, setRevision] = useState(0);
   const [history, setHistory] = useState<Plan[]>([]);
+  const saving = useRef(false);
+  const [autosave, setAutosave] = useState(false);
+  const [comparison, setComparison] = useState<Week | null>(null);
   const [future, setFuture] = useState<Plan[]>([]);
   const [mode, setMode] = useState("gaps");
   const [selected, setSelected] = useState<number[]>([]);
@@ -88,6 +92,7 @@ export default function Scheduler() {
     try {
       await work();
     } catch (e) {
+      setAutosave(false);
       setError(message(e));
     } finally {
       setBusy(false);
@@ -155,6 +160,8 @@ export default function Scheduler() {
       setSelected([]);
       setSupport(false);
     }
+    setAutosave(false);
+    setComparison(null);
     setSaved(data);
     setWeek(data);
     setPreview(null);
@@ -185,7 +192,7 @@ export default function Scheduler() {
     });
   }
   function change(plan: Plan) {
-    if (!week || preview || final || busy) return;
+    if (!week || preview || final || (busy && !saving.current)) return;
     setError("");
     setReviewError("");
     setFuture([]);
@@ -229,17 +236,115 @@ export default function Scheduler() {
             : undefined,
       });
       if (a === "generate") {
+        const protectedShifts = week.plan.shifts.filter(
+          (a) =>
+            a.locked ||
+            mode === "gaps" ||
+            (mode === "days" && !selected.includes(a.day)),
+        );
+        if (
+          protectedShifts.some(
+            (a) =>
+              !data.plan.shifts.some(
+                (b) =>
+                  same(a, b) &&
+                  a.employee === b.employee &&
+                  a.locked === b.locked &&
+                  a.shadow === b.shadow,
+              ),
+          ) ||
+          (mode === "days" &&
+            data.plan.shifts.some(
+              (a) =>
+                !selected.includes(a.day) &&
+                !week.plan.shifts.some(
+                  (b) => same(a, b) && a.employee === b.employee,
+                ),
+            ))
+        ) {
+          throw Error(
+            "The server changed protected assignments. Check the scheduling API version.",
+          );
+        }
         setPreview(data);
         setView("Board");
         setEpoch((v) => v + 1);
       } else {
-        install(data);
-        await index();
+        if (a === "save") {
+          setSaved(data);
+          setWeek(data);
+          setChecked(null);
+          setReviewError("");
+          setEpoch((v) => v + 1);
+          setEntries((list) =>
+            list.map((e) =>
+              e.id === data.id ? { ...e, version: data.version } : e,
+            ),
+          );
+        } else {
+          install(data);
+          await index();
+        }
       }
     });
   }
   const stats = current && summary(current);
-  const prior = entries.find((e) => week && e.week === dateAt(week.week, -7));
+  const versions = entries.find((e) => e.id === week?.id)?.revisions ?? [];
+  const autoSaveDraft = useEffectEvent(() => {
+    if (
+      week &&
+      dirty &&
+      current &&
+      !busy &&
+      !preview &&
+      !final &&
+      !error &&
+      !reviewError &&
+      autosave &&
+      !document.querySelector(
+        "dialog[open],input:focus:not([type=checkbox]),textarea:focus",
+      )
+    ) {
+      saving.current = true;
+      run(async () => {
+        try {
+          const { data } = await api.post<Week>(
+            path + "/" + week.id + "/save",
+            { plan: week.plan, version: week.version },
+          );
+          setSaved({ ...data, plan: week.plan });
+          setWeek((latest) =>
+            latest?.plan === week.plan
+              ? { ...data, plan: week.plan }
+              : { ...data, plan: latest?.plan ?? data.plan },
+          );
+          setChecked(null);
+          setEntries((list) =>
+            list.map((e) =>
+              e.id === data.id ? { ...e, version: data.version } : e,
+            ),
+          );
+        } finally {
+          saving.current = false;
+        }
+      });
+    }
+  });
+  useEffect(() => {
+    if (
+      !autosave ||
+      !dirty ||
+      !current ||
+      busy ||
+      preview ||
+      error ||
+      reviewError
+    )
+      return;
+    const timer = setInterval(() => autoSaveDraft(), 3000);
+    return () => clearInterval(timer);
+  }, [autosave, dirty, current, busy, preview, error, reviewError]);
+
   function jump(issue: Week["issues"][number]) {
     setView(issue.slot ? "Board" : issue.employee ? "Review" : "Coverage");
     requestAnimationFrame(() => {
@@ -412,7 +517,7 @@ export default function Scheduler() {
                       disabled={busy || !!preview}
                       title={range(date)}
                       onClick={() => {
-                        if (!leave()) return;
+                        if (entry && !leave()) return;
                         if (entry) run(() => open(entry.id));
                         else {
                           navigate("Weeks");
@@ -433,7 +538,7 @@ export default function Scheduler() {
                     ? "Generated preview"
                     : week.status}{" "}
                 · v{week.version}
-                {dirty ? " · Unsaved" : ""}
+                {dirty ? " · Unsaved" : autosave ? " · Saved" : ""}
               </span>
             </div>
             <div className="sc-actions no-print">
@@ -476,36 +581,62 @@ export default function Scheduler() {
                   >
                     Redo
                   </button>
-                  {prior && !week.plan.shifts.length && (
+                  {entries.length > 1 && !week.plan.shifts.length && (
                     <select
-                      aria-label="Copy previous week"
-                      disabled={busy}
+                      aria-label="Use week as template"
                       value=""
+                      disabled={busy}
                       onChange={(e) => {
-                        const mode = e.target.value;
+                        const [id, mode] = e.target.value.split("/");
                         if (
-                          !mode ||
+                          !id ||
                           !confirm(
-                            "Replace coverage with last week's settings? This week's requests stay. Copied shifts will be unlocked.",
+                            "Replace coverage? This week's requests stay. Copied shifts will be unlocked.",
                           )
                         )
                           return;
                         run(async () => {
-                          const source = (
-                            await api.get<Week>(path + "/" + prior.id)
-                          ).data;
+                          const source = (await api.get<Week>(path + "/" + id))
+                            .data;
                           change(copyWeek(source, week, mode === "all"));
                           setEpoch((v) => v + 1);
                         });
                       }}
                     >
-                      <option value="">
-                        Copy prior {prior.status === "DRAFT" ? "draft" : "week"}
-                      </option>
-                      <option value="coverage">Coverage only</option>
-                      <option value="all">Coverage and shifts</option>
+                      <option value="">Use week as template</option>
+                      {entries
+                        .filter((e) => e.id !== week.id)
+                        .map((e) => (
+                          <optgroup
+                            key={e.id}
+                            label={
+                              (e.week === dateAt(week.week, -7)
+                                ? "Prior week · "
+                                : "") +
+                              range(e.week) +
+                              " · " +
+                              e.status
+                            }
+                          >
+                            <option value={e.id + "/coverage"}>
+                              Coverage only
+                            </option>
+                            <option value={e.id + "/all"}>
+                              Coverage and shifts
+                            </option>
+                          </optgroup>
+                        ))}
                     </select>
                   )}
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={autosave}
+                      disabled={busy}
+                      onChange={(e) => setAutosave(e.target.checked)}
+                    />{" "}
+                    Autosave draft
+                  </label>
                   <button
                     disabled={!dirty || busy}
                     className="primary"
@@ -570,6 +701,36 @@ export default function Scheduler() {
                 <button disabled={busy} onClick={() => action("reopen")}>
                   Reopen
                 </button>
+              )}
+              {!preview && versions.length > 0 && (
+                <select
+                  disabled={busy}
+                  aria-label="Compare with publication"
+                  value={comparison?.version ?? ""}
+                  onChange={(e) => {
+                    const revision = Number(e.target.value);
+                    if (!revision) {
+                      setComparison(null);
+                      return;
+                    }
+                    run(async () =>
+                      setComparison(
+                        (
+                          await api.get<Week>(path + "/" + week.id, {
+                            params: { revision },
+                          })
+                        ).data,
+                      ),
+                    );
+                  }}
+                >
+                  <option value="">Compare publication</option>
+                  {versions.map((v) => (
+                    <option key={v} value={v}>
+                      Published v{v}
+                    </option>
+                  ))}
+                </select>
               )}
               {!preview && (
                 <button onClick={() => window.print()}>
@@ -666,6 +827,9 @@ export default function Scheduler() {
             />
           ) : (
             !final && <Capacity week={week} />
+          )}
+          {!preview && comparison && current && (
+            <Comparison before={comparison} after={current} />
           )}
           {!stats ? (
             <div className="sc-metrics no-print">

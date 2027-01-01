@@ -91,3 +91,27 @@ can access this page. No employees or locations are loaded from the handover.
 
 npm test runs the TypeScript tests on Node 24. Run npm run lint and npm run
 build before release. Deploy the backend first.
+
+### Scheduling workspace
+
+Deploy the companion Go scheduling branch first. Select a draft and click an
+open position to see candidates. Use the person-search button on an unlocked
+regular assignment to replace it. Call-out also records an approved day off.
+This does not credit unpaid hours. Review the departing employee's target.
+
+Fill gaps only preserves existing shifts and does not add trainee shadows.
+Optional support may add work beyond minimum coverage. Full and selected-day
+replacement keep locks. Compare the employee-day changes before applying.
+Preview changes stay local until saved. The capacity warning is a lower bound,
+not a guarantee of feasibility.
+
+On an empty draft, use a saved week as a template. This copies coverage and,
+optionally, unlocked assignments while keeping the destination's notes and
+requests. Compare publication shows a saved publication against the open week.
+
+Autosave is opt-in for the open draft. It uses the same versioned server save
+after three seconds of inactivity with a completed review. It pauses during
+text entry, previews and open dialogs. Wait for Saved before leaving. An API
+error turns it off. Undo and redo stay in memory through saves until reload,
+navigation, reopening or publication. A version conflict requires manual
+reconciliation before reloading. Recheck adjacent weeks after corrections.

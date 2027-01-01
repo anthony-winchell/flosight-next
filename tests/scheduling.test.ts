@@ -189,3 +189,55 @@ test("weekly nest selection preserves other rows and protects paired and assigne
     /active/,
   );
 });
+
+import { copyWeek, summary, slotKey, type Week } from "../lib/scheduling.ts";
+
+test("validated gaps take precedence over invalid manual coverage", () => {
+  const w = {
+    people: [{ id: 1, active: true, weeklyHours: 40 }],
+    plan: {
+      ...plan,
+      shifts: [a],
+      needs: [{ ...a, count: 1 }],
+      rules: [{ employee: 1, hours: 16, unpaid: [2] }],
+    },
+    issues: [{ blocking: true, slot: a, missing: 1 }],
+  } as unknown as Week;
+  assert.deepEqual(summary(w), {
+    required: 1,
+    covered: 0,
+    missing: 1,
+    at: 1,
+    over: 0,
+    under: 0,
+    count: 1,
+    remaining: 0,
+    blockers: 1,
+  });
+  assert.equal(
+    slotKey({ ...a, kind: "HAINES" }),
+    slotKey({ ...a, kind: "SUPPORT" }),
+  );
+});
+test("templates omit source notes, leave and locks and reject inactive staff", () => {
+  const source = {
+    plan: {
+      ...plan,
+      notes: "private",
+      shifts: [{ ...a, locked: true }],
+      rules: [{ employee: 1, off: [4] }],
+    },
+  } as unknown as Week;
+  const target = {
+    plan: { ...plan, notes: "current", shifts: [] },
+    people: [{ id: 1, active: true }],
+    sites: [],
+  } as unknown as Week;
+  const copy = copyWeek(source, target, true);
+  assert.equal(copy.notes, "current");
+  assert.deepEqual(copy.rules, []);
+  assert.deepEqual(copy.shifts, [a]);
+  assert.equal(source.plan.shifts[0].locked, true);
+  assert.deepEqual(copyWeek(source, target, false).shifts, []);
+  assert.throws(() => copyWeek(source, { ...target, people: [] }, true));
+});

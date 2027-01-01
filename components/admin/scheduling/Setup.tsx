@@ -251,7 +251,12 @@ export function Coverage({ week: w, change }: Props) {
           old.kind === "OPEN" &&
           old.nest === fields.pair
         )
-          return { ...old, count: 0, pair: 0 };
+          return {
+            ...old,
+            single: { count: old.count, start: old.start, end: old.end },
+            count: 0,
+            pair: 0,
+          };
         if (
           n.pair &&
           fields.pair !== undefined &&
@@ -260,7 +265,7 @@ export function Coverage({ week: w, change }: Props) {
           old.kind === "OPEN" &&
           old.nest === n.pair
         )
-          return { ...old, count: 1 };
+          return { ...old, ...(old.single ?? { count: 1 }), single: undefined };
         return old;
       }),
     });
@@ -404,9 +409,25 @@ export function Coverage({ week: w, change }: Props) {
                       onChange={(e) =>
                         patch(n, {
                           pair: Number(e.target.value),
-                          count: 1,
-                          start: e.target.value === "0" ? 450 : 420,
-                          end: 870,
+                          ...(e.target.value === "0"
+                            ? {
+                                ...(n.single ?? {
+                                  count: 1,
+                                  start: 450,
+                                  end: 870,
+                                }),
+                                single: undefined,
+                              }
+                            : {
+                                count: 1,
+                                start: 420,
+                                end: 870,
+                                single: n.single ?? {
+                                  count: n.count,
+                                  start: n.start,
+                                  end: n.end,
+                                },
+                              }),
                         })
                       }
                     >
