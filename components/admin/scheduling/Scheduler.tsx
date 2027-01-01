@@ -38,6 +38,13 @@ function today() {
   return monday(dt);
 }
 export default function Scheduler() {
+  const [expanded,setExpanded]=useState(false)
+  useEffect(()=>{
+   if(!expanded)return
+   function escape(e:KeyboardEvent){if(e.key==="Escape"&&!document.querySelector("dialog[open]"))setExpanded(false)}
+   window.addEventListener("keydown",escape)
+   return ()=>window.removeEventListener("keydown",escape)
+  },[expanded])
   const [section, setSection] = useState("Weeks");
   const [view, setView] = useState("Board");
   const [people, setPeople] = useState<Employee[]>([]);
@@ -371,13 +378,14 @@ export default function Scheduler() {
     ", " +
     dateAt(date, 6).slice(0, 4);
   return (
-    <div className="scheduler">
+    <div className={"scheduler"+(week?" sc-edit":"")+(week&&expanded?" sc-expanded":"")}>
       <div className="sc-bar no-print">
         <div>
           <div className="eyebrow">KMCO / Central Florida</div>
           <h1>Scheduling</h1>
         </div>
         <div className="sc-tabs">
+          {week&&<button aria-pressed={expanded} onClick={()=>setExpanded(v=>!v)}>{expanded?"Exit full screen":"Full screen"}</button>}
           {["Weeks", "Employees", "Nests"].map((t) => (
             <button
               key={t}
@@ -505,8 +513,8 @@ export default function Scheduler() {
         </>
       ) : (
         <>
-          <div className="sc-bar">
-            <div>
+          <div className="sc-bar sc-week">
+            <div className="sc-actions">
               <div className="sc-actions">
                 {[-7, 7].map((offset) => {
                   const date = dateAt(week.week, offset),

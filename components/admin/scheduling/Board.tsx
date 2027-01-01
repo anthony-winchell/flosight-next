@@ -67,8 +67,8 @@ export function rows(w: Week) {
 export function Board({ week: w, change, readOnly, checks = w }: Props) {
   const [pick, setPick] = useState<Pick | null>(null);
   const [error, setError] = useState("");
-  const [filter, setFilter] = useState("Remaining hours");
-  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState("40 hours first");
+  const [hover,setHover]=useState<number|null>(null);
   const { plan, sites } = w;
   const crew = roster(w);
   const person = (id: number) => w.people.find((e) => e.id === id)!;
@@ -137,16 +137,7 @@ export function Board({ week: w, change, readOnly, checks = w }: Props) {
                 ? nameOf(person(pick.employee)) + " selected"
                 : "Assign crew"}
             </b>
-            {pick ? (
-              <button onClick={() => select(null)}>Cancel selection</button>
-            ) : (
-              <input
-                placeholder="Find employee"
-                aria-label="Find employee"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-              />
-            )}
+            {pick && <button onClick={()=>select(null)}>Cancel</button>}
           </div>
           <select
             aria-label="Crew order"
@@ -166,11 +157,7 @@ export function Board({ week: w, change, readOnly, checks = w }: Props) {
           <div className="sc-roster">
             {crewHours(
               plan,
-              crew.filter(
-                (e) =>
-                  e.active &&
-                  nameOf(e).toLowerCase().includes(query.toLowerCase()),
-              ),
+              crew.filter(e=>e.active),
             )
               .filter((v) =>
                 filter === "Under target"
@@ -190,13 +177,13 @@ export function Board({ week: w, change, readOnly, checks = w }: Props) {
                 return (
                   <button
                     className={
-                      total === target(w, e)
+                      total >= 40
                         ? "sc-full"
                         : total > target(w, e)
                           ? "sc-over"
                           : undefined
                     }
-                    key={e.id}
+                    key={e.id} onMouseEnter={()=>setHover(e.id)} onMouseLeave={()=>setHover(null)}
                     draggable
                     aria-pressed={pick?.employee === e.id && !pick.from}
                     onDragStart={(event) => {
@@ -205,13 +192,13 @@ export function Board({ week: w, change, readOnly, checks = w }: Props) {
                     }}
                     onClick={() => select({ employee: e.id, from: null })}
                   >
-                    {nameOf(e)}
+                    <span>{nameOf(e)}
                     {e.role === "T2"
                       ? " · T2"
                       : e.isTraining
                         ? " · Trainee"
                         : ""}
-                    <small>
+                    </span><small>
                       {total}/{target(w, e)}h
                       {unpaid > 0 && ` · ${worked} worked + ${unpaid} unpaid`}
                     </small>
@@ -311,7 +298,7 @@ export function Board({ week: w, change, readOnly, checks = w }: Props) {
                     return (
                       <td
                         key={d}
-                        data-cell={slotKey(n)}
+                        data-cell={slotKey(n)} data-vacant={!!checks&&gap>0||undefined}
                         tabIndex={-1}
                         data-slot={canDrop || undefined}
                         data-adding={
@@ -350,7 +337,7 @@ export function Board({ week: w, change, readOnly, checks = w }: Props) {
                               key={a.employee}
                               className={
                                 "sc-shift" +
-                                (pick?.employee === a.employee
+                                ((pick?.employee??hover) === a.employee
                                   ? " sc-highlight"
                                   : "") +
                                 (problems?.some(
@@ -462,7 +449,7 @@ export function Board({ week: w, change, readOnly, checks = w }: Props) {
                             tabIndex={
                               pick || gap || n.kind === "SUPPORT" ? 0 : -1
                             }
-                            aria-label={d + " " + label(n, sites) + " add"}
+                            aria-label={d + " " + label(n, sites) + " add"+(gap?" · "+gap+" vacant":"")}
                             onClick={() =>
                               pick
                                 ? place(destination)
@@ -470,9 +457,7 @@ export function Board({ week: w, change, readOnly, checks = w }: Props) {
                             }
                           />
                         )}
-                        {checks && gap > 0 && (
-                          <strong className="sc-gap">{gap} open</strong>
-                        )}
+
                       </td>
                     );
                   })}
