@@ -77,29 +77,11 @@ try {
 
   {
     await click("Weeks");
-    await click("Practice schedule");
-    await click("Start tour");
-    await p
-      .getByText(/Choose locations/)
-      .first()
-      .waitFor();
-    for (let j = 1; j <= 7; j++) await click("Next step");
-    await click("Finish tour");
-    assert.equal(
-      await p.getByRole("button", { name: "Save draft" }).count(),
-      0,
-    );
-    await at(".sc-options summary").click();
-    await p.getByLabel("Fill spare hours with support").check();
-    await click("Generate preview");
-    await click("Apply to draft");
-    await wait();
-    await click("Check practice");
-    await click("Run practice check");
-    await p.getByText("Practice check passed.").waitFor();
-    p.once("dialog", (d) => d.accept());
-    await click("Exit practice");
-    await btn("Practice schedule").waitFor();
+    const tips = at(".sc-tips summary")
+    await tips.click()
+    await at(".sc-tips li").waitFor()
+    await tips.click()
+    await at(".sc-tips li").waitFor({state:"hidden"})
     assert.equal(await p.locator(".sc-line").count(), 2);
   }
 

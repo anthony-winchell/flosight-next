@@ -116,12 +116,10 @@ error turns it off. Undo and redo stay in memory through saves until reload,
 navigation, reopening or publication. A version conflict requires manual
 reconciliation before reloading. Recheck adjacent weeks after corrections.
 
-### Practice, guided review and the offline demo
+### Scheduling tips and offline demo
 
-Use Practice schedule from Weeks to try the active roster and locations in a
-blank week. The practice board works with the current directory and has no
-prior publication. Start tour walks through the editor. Practice cannot save
-or publish. Changes disappear on exit. In an actual draft, Schedule tools
+Open Scheduling tips beside the week tabs for quick assignment and review guidance.
+In an actual draft, Schedule tools
 contains generation, reload, comparison and templates. Review blockers opens
 the check list. Review target opens the employee's weekly override.
 

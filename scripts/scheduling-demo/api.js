@@ -118,7 +118,6 @@ export const api = {
     return saveRecord(path, body, Number(path.split("/").at(-1)));
   },
   async get(path, opts) {
-    if (path.endsWith("/practice")) return result(empty());
     if (path.includes("/employees/"))
       return result(
         directory.preferences.filter(
@@ -148,18 +147,6 @@ export const api = {
   async post(path, body) {
     if (path.endsWith("/employees") || path.endsWith("/nests"))
       return saveRecord(path, body);
-    if (path.includes("/practice/")) {
-      const action = path.split("/").at(-1);
-      if (!["check", "generate", "review", "candidates"].includes(action))
-        throw Error("Practice only");
-      return result(
-        run(
-          action === "check" ? "finalize" : action,
-          { ...seed, ...directory, id: 0, version: 1, plan: body.plan },
-          body,
-        ),
-      );
-    }
     if (path.endsWith("schedules")) {
       if (weeks.some((w) => w.week === body.week))
         throw Error("That week already exists");

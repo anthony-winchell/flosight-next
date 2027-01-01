@@ -761,9 +761,9 @@
  .sc-edit .sc-table tbody tr:first-child .sc-tools{bottom:auto;top:100%}
  .sc-edit .sc-tools button:hover{background:#315f65}
 }
-.sc-practice,.sc-tour{display:flex;gap:10px;flex-wrap:wrap;align-items:center;border:1px solid #92713d;background:#352b22;color:#ffdc98;padding:9px 14px;border-radius:10px;font-size:14px}
-.sc-practice b,.sc-tour>div:first-child{margin-right:auto}
-.sc-tour{background:#163939;color:#c6fff4;border-color:#347575}
-.sc-tour>div:first-child{flex:1 1 320px}
-.sc-tour p{margin:3px 0 0}
-@media print{.sc-practice,.sc-tour{display:none!important}}
+
+.sc-tips {position:relative;font-size:14px}
+.sc-tips summary {cursor:pointer;color:var(--accent);padding:8px}
+.sc-tips ul {position:absolute;top:100%;right:0;z-index:12;display:grid;gap:10px;list-style:none;width:min(340px,88vw);background:#192a37;border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 28px #0005;margin:0;padding:16px}
+.sc-tips b {color:var(--accent);margin-right:5px}
+@media (max-width:800px){.sc-tips[open]{width:100%}.sc-tips ul{position:static;width:100%}}

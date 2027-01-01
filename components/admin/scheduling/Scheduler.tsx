@@ -30,48 +30,6 @@ import { Comparison, Capacity } from "./Comparison";
 import { Board, Matrix } from "./Board";
 
 const path = "/api/admin/schedules";
-const tourSteps = [
-  [
-    "Coverage",
-    "Choose locations",
-    "Select nests for this week. Pick a day to adjust headcounts, close a nest or pair openings.",
-  ],
-  [
-    "Requests",
-    "Plan time off",
-    "Expand an employee. Approved time off prevents work. Each unpaid day also credits eight hours toward target.",
-  ],
-  [
-    "Board",
-    "Assign a shift",
-    "Select a name and click a striped vacancy. You can also drag a name or click the vacancy to compare candidates.",
-  ],
-  [
-    "Board",
-    "Move or swap",
-    "Click a scheduled name, then a cell to move or a second name to swap. Undo reverses the change. Escape cancels selection.",
-  ],
-  [
-    "Board",
-    "Protect fixed shifts",
-    "Hover over a card and click the lock. Open Schedule tools and try Fill gaps only. Enable support for spare hours, then generate and review.",
-  ],
-  [
-    "Review",
-    "Read across each employee",
-    "Check days off, shadows and nest colors. Prior Sunday is unknown in practice. Verify rest separately.",
-  ],
-  [
-    "Board",
-    "Resolve issues",
-    "Open Schedule checks. Find crew for open positions or review weekly targets. Only approved exceptions can pass with warnings.",
-  ],
-  [
-    "Board",
-    "Finish and print",
-    "When ready, use the final review. Practice never publishes. In a real week, save the draft or confirm publication and use Print / PDF.",
-  ],
-] as const;
 const views = ["Board", "Review", "Coverage", "Requests"];
 function today() {
   const dt = new Intl.DateTimeFormat("sv-SE", {
@@ -118,25 +76,6 @@ export default function Scheduler() {
   const checks = useRef<HTMLDetailsElement>(null);
   const approval = useRef<HTMLDialogElement>(null);
   const dirty = !!week && week.plan !== saved?.plan;
-  const practice = week?.id === 0;
-  const [step, setStep] = useState(-1);
-  const [passed, setPassed] = useState<Plan | null>(null);
-  function guide(i: number) {
-    setStep(i);
-    if (i >= 0) {
-      setView(tourSteps[i][0]);
-      if (checks.current) checks.current.open = i === 6;
-    }
-  }
-  function startPractice() {
-    run(async () => {
-      const { data } = await api.get<Week>(path + "/practice");
-      install({ ...data, id: 0, week: start || today() });
-      setRevision(0);
-      setView("Board");
-      setSection("Weeks");
-    });
-  }
   const final = week?.status === "FINALIZED";
   const visible = preview ?? week;
   const current =
@@ -209,13 +148,13 @@ export default function Scheduler() {
     const timer = setTimeout(async () => {
       try {
         const { data } = await api.post<Week>(
-          path + "/" + (week.id === 0 ? "practice" : week.id) + "/review",
+          path + "/" + week.id + "/review",
           { plan: week.plan, version: week.version },
           { signal: controller.signal },
         );
         if (!controller.signal.aborted) {
           setReviewError("");
-          setChecked({ ...data, week: week.week, plan: week.plan });
+          setChecked({ ...data, plan: week.plan });
         }
       } catch (e) {
         if (!controller.signal.aborted) setReviewError(message(e));
@@ -227,8 +166,6 @@ export default function Scheduler() {
     };
   }, [week, dirty, preview]);
   function install(data: Week | null) {
-    setStep(-1);
-    setPassed(null);
     if (data?.id !== week?.id) {
       setMode("gaps");
       setSelected([]);
@@ -255,9 +192,7 @@ export default function Scheduler() {
     setSection("Weeks");
   }
   function leave() {
-    return practice
-      ? confirm("Exit practice and discard this exercise?")
-      : !dirty || confirm("Discard unsaved edits to this week?");
+    return !dirty || confirm("Discard unsaved edits to this week?");
   }
   function navigate(tab: string) {
     if (!leave()) return;
@@ -272,7 +207,6 @@ export default function Scheduler() {
     setError("");
     setReviewError("");
     setFuture([]);
-    setPassed(null);
     setHistory((h) => [...h.slice(-29), week.plan]);
     setWeek({ ...week, plan });
   }
@@ -293,30 +227,17 @@ export default function Scheduler() {
     )
       return;
     run(async () => {
-      if (practice && a !== "generate" && a !== "finalize") return;
-      const { data } = await api.post<Week>(
-        practice
-          ? path + "/practice/" + (a === "finalize" ? "check" : a)
-          : path + "/" + week.id + "/" + a,
-        {
-          plan: week.plan,
-          version: week.version,
-          support,
-          gapsOnly: mode === "gaps",
-          days: mode === "days" ? selected : [],
-          acceptedWarnings:
-            a === "finalize" && approved
-              ? exceptions.map((i) => i.overrideKey)
-              : undefined,
-        },
-      );
-      if (practice) {
-        data.week = week.week;
-        if (a === "finalize") {
-          setPassed(week.plan);
-          return;
-        }
-      }
+      const { data } = await api.post<Week>(path + "/" + week.id + "/" + a, {
+        plan: week.plan,
+        version: week.version,
+        support,
+        gapsOnly: mode === "gaps",
+        days: mode === "days" ? selected : [],
+        acceptedWarnings:
+          a === "finalize" && approved
+            ? exceptions.map((i) => i.overrideKey)
+            : undefined,
+      });
       if (a === "generate") {
         const protectedShifts = week.plan.shifts.filter(
           (a) =>
@@ -382,7 +303,6 @@ export default function Scheduler() {
       !final &&
       !error &&
       !reviewError &&
-      !practice &&
       autosave &&
       !document.querySelector(
         "dialog[open],input:focus:not([type=checkbox]),textarea:focus",
@@ -488,25 +408,62 @@ export default function Scheduler() {
           <div className="eyebrow">KMCO / Central Florida</div>
           <h1>Scheduling</h1>
         </div>
-        <div className="sc-tabs">
-          {week && (
-            <button
-              aria-pressed={expanded}
-              onClick={() => setExpanded((v) => !v)}
+        <div className="sc-actions">
+          {section === "Weeks" && (
+            <details
+              className="sc-tips"
+              onBlur={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget))
+                  event.currentTarget.open = false;
+              }}
+              onKeyDown={(event) => {
+                if (event.key === "Escape" && event.currentTarget.open) {
+                  event.stopPropagation();
+                  event.currentTarget.open = false;
+                }
+              }}
             >
-              {expanded ? "Exit full screen" : "Full screen"}
-            </button>
+              <summary>Scheduling tips</summary>
+              <ul>
+                <li>
+                  <b>Assign</b> Drag a name to a shift or click a striped
+                  opening for suggestions.
+                </li>
+                <li>
+                  <b>Move or swap</b> Select a shift, then an empty slot or
+                  another name. Esc cancels.
+                </li>
+                <li>
+                  <b>Fill gaps</b> Choose Fill gaps only in Schedule tools to
+                  keep existing assignments.
+                </li>
+                <li>
+                  <b>Finalize</b> Open Schedule checks to fix blockers and
+                  review exceptions.
+                </li>
+              </ul>
+            </details>
           )}
-          {["Weeks", "Employees", "Nests"].map((t) => (
-            <button
-              key={t}
-              disabled={busy}
-              aria-pressed={section === t}
-              onClick={() => navigate(t)}
-            >
-              {t}
-            </button>
-          ))}
+          <div className="sc-tabs">
+            {week && (
+              <button
+                aria-pressed={expanded}
+                onClick={() => setExpanded((v) => !v)}
+              >
+                {expanded ? "Exit full screen" : "Full screen"}
+              </button>
+            )}
+            {["Weeks", "Employees", "Nests"].map((t) => (
+              <button
+                key={t}
+                disabled={busy}
+                aria-pressed={section === t}
+                onClick={() => navigate(t)}
+              >
+                {t}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
       {error && (
@@ -538,9 +495,6 @@ export default function Scheduler() {
                 </p>
               </div>
               <div className="sc-actions">
-                <button disabled={busy} onClick={startPractice}>
-                  Practice schedule
-                </button>
                 <input
                   aria-label="Week starting"
                   type="date"
@@ -627,51 +581,30 @@ export default function Scheduler() {
         </>
       ) : (
         <>
-          {practice && (
-            <div className="sc-practice no-print">
-              <b>Practice · No changes saved or published</b>
-              {passed === week.plan && !preview && (
-                <span role="status">Practice check passed.</span>
-              )}
-              <button
-                disabled={busy}
-                onClick={() => {
-                  if (confirm("Start over with an empty practice schedule?"))
-                    startPractice();
-                }}
-              >
-                Reset practice
-              </button>
-              <button disabled={busy} onClick={() => navigate("Weeks")}>
-                Exit practice
-              </button>
-            </div>
-          )}
           <div className="sc-bar sc-week">
             <div className="sc-actions">
               <div className="sc-actions">
-                {!practice &&
-                  [-7, 7].map((offset) => {
-                    const date = dateAt(week.week, offset),
-                      entry = entries.find((e) => e.week === date);
-                    return (
-                      <button
-                        key={offset}
-                        disabled={busy || !!preview}
-                        title={range(date)}
-                        onClick={() => {
-                          if (entry && !leave()) return;
-                          if (entry) run(() => open(entry.id));
-                          else {
-                            navigate("Weeks");
-                            setStart(date);
-                          }
-                        }}
-                      >
-                        {offset < 0 ? "‹ Previous" : "Next ›"}
-                      </button>
-                    );
-                  })}
+                {[-7, 7].map((offset) => {
+                  const date = dateAt(week.week, offset),
+                    entry = entries.find((e) => e.week === date);
+                  return (
+                    <button
+                      key={offset}
+                      disabled={busy || !!preview}
+                      title={range(date)}
+                      onClick={() => {
+                        if (entry && !leave()) return;
+                        if (entry) run(() => open(entry.id));
+                        else {
+                          navigate("Weeks");
+                          setStart(date);
+                        }
+                      }}
+                    >
+                      {offset < 0 ? "‹ Previous" : "Next ›"}
+                    </button>
+                  );
+                })}
               </div>
               <h2>{range(week.week)}</h2>
               <span className="sc-badge">
@@ -681,13 +614,7 @@ export default function Scheduler() {
                     ? "Generated preview"
                     : week.status}{" "}
                 · v{week.version}
-                {practice
-                  ? " · Practice"
-                  : dirty
-                    ? " · Unsaved"
-                    : autosave
-                      ? " · Saved"
-                      : ""}
+                {dirty ? " · Unsaved" : autosave ? " · Saved" : ""}
               </span>
             </div>
             <div className="sc-actions no-print">
@@ -719,27 +646,23 @@ export default function Scheduler() {
                   >
                     Redo
                   </button>
-                  {!practice && (
-                    <>
-                      <label>
-                        <input
-                          type="checkbox"
-                          checked={autosave}
-                          disabled={busy}
-                          onChange={(e) => setAutosave(e.target.checked)}
-                        />{" "}
-                        Autosave draft
-                      </label>
-                      <button
-                        disabled={!dirty || busy}
-                        className="primary"
-                        onClick={() => action("save")}
-                      >
-                        <Save size={15} />
-                        Save draft
-                      </button>
-                    </>
-                  )}
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={autosave}
+                      disabled={busy}
+                      onChange={(e) => setAutosave(e.target.checked)}
+                    />{" "}
+                    Autosave draft
+                  </label>
+                  <button
+                    disabled={!dirty || busy}
+                    className="primary"
+                    onClick={() => action("save")}
+                  >
+                    <Save size={15} />
+                    Save draft
+                  </button>
                   <button
                     disabled={busy || !current}
                     onClick={() => {
@@ -754,11 +677,9 @@ export default function Scheduler() {
                   >
                     {blocking.length
                       ? "Review " + blocking.length + " blockers"
-                      : practice
-                        ? "Check practice"
-                        : exceptions.length
-                          ? "Finalize with warnings"
-                          : "Finalize"}
+                      : exceptions.length
+                        ? "Finalize with warnings"
+                        : "Finalize"}
                   </button>
                   <dialog
                     ref={approval}
@@ -766,11 +687,9 @@ export default function Scheduler() {
                     aria-labelledby="approval-title"
                   >
                     <h2 id="approval-title">
-                      {practice
-                        ? "Check practice schedule?"
-                        : exceptions.length
-                          ? "Finalize with warnings?"
-                          : "Finalize schedule?"}
+                      {exceptions.length
+                        ? "Finalize with warnings?"
+                        : "Finalize schedule?"}
                     </h2>
                     <p>
                       {range(week.week)} · {exceptions.length}{" "}
@@ -805,9 +724,8 @@ export default function Scheduler() {
                       {exceptions.length
                         ? "Exceptions apply to this version only. "
                         : ""}
-                      {practice
-                        ? "This checks the rules without publishing or saving."
-                        : "A published copy stays in history. You can reopen for corrections."}
+                      A published copy stays in history. You can reopen for
+                      corrections.
                     </p>
                     <div className="sc-actions">
                       <button
@@ -825,11 +743,9 @@ export default function Scheduler() {
                           action("finalize", true);
                         }}
                       >
-                        {practice
-                          ? "Run practice check"
-                          : exceptions.length
-                            ? "Approve and finalize"
-                            : "Confirm publication"}
+                        {exceptions.length
+                          ? "Approve and finalize"
+                          : "Confirm publication"}
                       </button>
                     </div>
                   </dialog>
@@ -850,14 +766,6 @@ export default function Scheduler() {
           </div>
           <div className="sc-bar no-print">
             <div className="sc-tabs">
-              {!final && !preview && (
-                <button
-                  aria-pressed={step >= 0}
-                  onClick={() => guide(step >= 0 ? -1 : 0)}
-                >
-                  {step >= 0 ? "Close tour" : "Start tour"}
-                </button>
-              )}
               {views.slice(0, final || preview ? 2 : 4).map((t) => (
                 <button
                   key={t}
@@ -954,7 +862,7 @@ export default function Scheduler() {
                       ))}
                     </select>
                   )}
-                  {!practice && !revision && !preview && (
+                  {!revision && !preview && (
                     <button
                       disabled={busy}
                       title="Reload week"
@@ -967,56 +875,54 @@ export default function Scheduler() {
                   )}
                   {!final && (
                     <>
-                      {!practice &&
-                        entries.length > 1 &&
-                        !week.plan.shifts.length && (
-                          <select
-                            aria-label="Use week as template"
-                            value=""
-                            disabled={busy}
-                            onChange={(e) => {
-                              const [id, mode] = e.target.value.split("/");
-                              if (
-                                !id ||
-                                !confirm(
-                                  "Replace coverage? This week's requests stay. Copied shifts will be unlocked.",
-                                )
+                      {entries.length > 1 && !week.plan.shifts.length && (
+                        <select
+                          aria-label="Use week as template"
+                          value=""
+                          disabled={busy}
+                          onChange={(e) => {
+                            const [id, mode] = e.target.value.split("/");
+                            if (
+                              !id ||
+                              !confirm(
+                                "Replace coverage? This week's requests stay. Copied shifts will be unlocked.",
                               )
-                                return;
-                              run(async () => {
-                                const source = (
-                                  await api.get<Week>(path + "/" + id)
-                                ).data;
-                                change(copyWeek(source, week, mode === "all"));
-                                setEpoch((v) => v + 1);
-                              });
-                            }}
-                          >
-                            <option value="">Use week as template</option>
-                            {entries
-                              .filter((e) => e.id !== week.id)
-                              .map((e) => (
-                                <optgroup
-                                  key={e.id}
-                                  label={
-                                    (e.week === dateAt(week.week, -7)
-                                      ? "Prior week · "
-                                      : "") +
-                                    range(e.week) +
-                                    " · " +
-                                    e.status
-                                  }
-                                >
-                                  <option value={e.id + "/coverage"}>
-                                    Coverage only
-                                  </option>
-                                  <option value={e.id + "/all"}>
-                                    Coverage and shifts
-                                  </option>
-                                </optgroup>
-                              ))}
-                          </select>
-                        )}
+                            )
+                              return;
+                            run(async () => {
+                              const source = (
+                                await api.get<Week>(path + "/" + id)
+                              ).data;
+                              change(copyWeek(source, week, mode === "all"));
+                              setEpoch((v) => v + 1);
+                            });
+                          }}
+                        >
+                          <option value="">Use week as template</option>
+                          {entries
+                            .filter((e) => e.id !== week.id)
+                            .map((e) => (
+                              <optgroup
+                                key={e.id}
+                                label={
+                                  (e.week === dateAt(week.week, -7)
+                                    ? "Prior week · "
+                                    : "") +
+                                  range(e.week) +
+                                  " · " +
+                                  e.status
+                                }
+                              >
+                                <option value={e.id + "/coverage"}>
+                                  Coverage only
+                                </option>
+                                <option value={e.id + "/all"}>
+                                  Coverage and shifts
+                                </option>
+                              </optgroup>
+                            ))}
+                        </select>
+                      )}
 
                       <button
                         disabled={
@@ -1072,28 +978,6 @@ export default function Scheduler() {
           )}
           {!preview && comparison && current && (
             <Comparison before={comparison} after={current} />
-          )}
-          {step >= 0 && !preview && !final && (
-            <div className="sc-tour no-print">
-              <div>
-                <b>
-                  {step + 1} / {tourSteps.length} · {tourSteps[step][1]}
-                </b>
-                <p>{tourSteps[step][2]}</p>
-              </div>
-              <div className="sc-actions">
-                <button disabled={!step} onClick={() => guide(step - 1)}>
-                  Back
-                </button>
-                <button
-                  onClick={() =>
-                    guide(step === tourSteps.length - 1 ? -1 : step + 1)
-                  }
-                >
-                  {step === tourSteps.length - 1 ? "Finish tour" : "Next step"}
-                </button>
-              </div>
-            </div>
           )}
           {!stats ? (
             <div className="sc-metrics no-print">
@@ -1220,14 +1104,11 @@ export default function Scheduler() {
             {view === "Requests" && <Requests week={week} change={change} />}
           </div>
           <div className="sc-paper">
-            <h3>{practice ? "PRACTICE · " : ""}KMCO GSO schedule</h3>
+            <h3>KMCO GSO schedule</h3>
             {(!final || preview) && <strong>Draft · pending review</strong>}
             <Board week={visible} change={() => {}} readOnly />
             <div className="sc-page">
-              <h3>
-                {practice ? "PRACTICE · " : ""}Individual review ·{" "}
-                {range(week.week)}
-              </h3>
+              <h3>Individual review · {range(week.week)}</h3>
               <Matrix week={visible} />
             </div>
           </div>
