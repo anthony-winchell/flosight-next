@@ -74,6 +74,7 @@ export type Week = Header & {
   issues: {
     slot?: Slot;
     missing?: number;
+    hoursDelta?: number;
     blocking: boolean;
     overrideKey?: string;
     message: string;

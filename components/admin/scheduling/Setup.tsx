@@ -52,7 +52,7 @@ export function Requests({ week: w, change }: Props) {
             ],
           });
         return (
-          <details key={e.id}>
+          <details key={e.id} data-request={e.id}>
             <summary>
               {nameOf(e)} · {r.hours ?? e.weeklyHours}h{" "}
               {r.off?.length
@@ -111,7 +111,7 @@ export function Requests({ week: w, change }: Props) {
                   min={0}
                   max={56}
                   step={8}
-                  value={r.hours ?? ""}
+                  aria-label={nameOf(e)+" target hours"} value={r.hours ?? ""}
                   placeholder={String(e.weeklyHours)}
                   onChange={(ev) =>
                     patch({

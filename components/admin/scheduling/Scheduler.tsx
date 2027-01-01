@@ -73,6 +73,7 @@ export default function Scheduler() {
   const [reviewError, setReviewError] = useState("");
   const [epoch, setEpoch] = useState(0);
   const mounted = useRef(false);
+  const checks = useRef<HTMLDetailsElement>(null);
   const approval = useRef<HTMLDialogElement>(null);
   const dirty = !!week && week.plan !== saved?.plan;
   const final = week?.status === "FINALIZED";
@@ -213,19 +214,11 @@ export default function Scheduler() {
     if (!week || busy) return;
     if (a === "finalize") {
       if (!current || preview || final || blocking.length) return;
-      if (exceptions.length && !approved) {
+      if (!approved) {
         approval.current?.showModal();
         return;
       }
     }
-    if (
-      a === "finalize" &&
-      !approved &&
-      !confirm(
-        "Finalize this version? Check coverage and any warnings first. The saved copy will remain in history.",
-      )
-    )
-      return;
     if (
       a === "reopen" &&
       !confirm(
@@ -355,7 +348,25 @@ export default function Scheduler() {
     return () => clearInterval(timer);
   }, [autosave, dirty, current, busy, preview, error, reviewError]);
 
-  function jump(issue: Week["issues"][number]) {
+  function jump(
+    issue: Week["issues"][number],
+    target: "show" | "find" | "hours" = "show",
+  ) {
+    if (checks.current) checks.current.open = false;
+    if (target === "hours") {
+      setView("Requests");
+      requestAnimationFrame(() => {
+        const row = document.querySelector<HTMLDetailsElement>(
+          '[data-request="' + issue.employee + '"]',
+        );
+        if (row) {
+          row.open = true;
+          row.querySelector<HTMLInputElement>("input[type=number]")?.focus();
+          row.scrollIntoView({ block: "center" });
+        }
+      });
+      return;
+    }
     setView(issue.slot ? "Board" : issue.employee ? "Review" : "Coverage");
     requestAnimationFrame(() => {
       const el = document.querySelector<HTMLElement>(
@@ -366,6 +377,10 @@ export default function Scheduler() {
               ? '[data-person="' + issue.employee + '"]'
               : ".sc-days button"),
       );
+      if (target === "find") {
+        el?.querySelector<HTMLButtonElement>(".sc-slot-target")?.click();
+        return;
+      }
       el?.focus({ preventScroll: true });
       el?.scrollIntoView({ block: "center", inline: "center" });
     });
@@ -612,29 +627,68 @@ export default function Scheduler() {
                     Save draft
                   </button>
                   <button
-                    disabled={busy || !current || !!blocking.length}
-                    onClick={() => action("finalize")}
+                    disabled={busy || !current}
+                    onClick={() => {
+                      if (blocking.length && checks.current) {
+                        checks.current.open = true;
+                        checks.current.scrollTop = 0;
+                        checks.current.scrollIntoView({ block: "center" });
+                        return;
+                      }
+                      action("finalize");
+                    }}
                   >
-                    {exceptions.length ? "Finalize with warnings" : "Finalize"}
+                    {blocking.length
+                      ? "Review " + blocking.length + " blockers"
+                      : exceptions.length
+                        ? "Finalize with warnings"
+                        : "Finalize"}
                   </button>
                   <dialog
                     ref={approval}
                     className="sc-approval no-print"
                     aria-labelledby="approval-title"
                   >
-                    <h2 id="approval-title">Finalize with warnings?</h2>
+                    <h2 id="approval-title">
+                      {exceptions.length
+                        ? "Finalize with warnings?"
+                        : "Finalize schedule?"}
+                    </h2>
                     <p>
                       {range(week.week)} · {exceptions.length}{" "}
                       {exceptions.length === 1 ? "exception" : "exceptions"}
                     </p>
-                    <ul>
-                      {exceptions.map((i) => (
-                        <li key={i.overrideKey}>{i.message}</li>
-                      ))}
-                    </ul>
                     <p>
-                      Confirm these exceptions for this version only. Employee
-                      and coverage settings will stay the same.
+                      {stats?.covered} of {stats?.required} positions covered ·{" "}
+                      {stats?.at} of {stats?.count} at target
+                    </p>
+                    {!visible.priorNeeds.length && (
+                      <p>
+                        Prior Sunday unknown. Check rest and consecutive
+                        workdays manually.
+                      </p>
+                    )}
+                    {warnings.length > 0 && (
+                      <details>
+                        <summary>{warnings.length} advisories</summary>
+                        {warnings.map((i, k) => (
+                          <p key={k}>{i.message}</p>
+                        ))}
+                      </details>
+                    )}
+                    {exceptions.length > 0 && (
+                      <ul>
+                        {exceptions.map((i) => (
+                          <li key={i.overrideKey}>{i.message}</li>
+                        ))}
+                      </ul>
+                    )}
+                    <p>
+                      {exceptions.length
+                        ? "Exceptions apply to this version only. "
+                        : ""}
+                      A published copy stays in history. You can reopen for
+                      corrections.
                     </p>
                     <div className="sc-actions">
                       <button
@@ -646,18 +700,15 @@ export default function Scheduler() {
                       <button
                         type="button"
                         className="primary"
-                        disabled={
-                          busy ||
-                          !current ||
-                          !!blocking.length ||
-                          !exceptions.length
-                        }
+                        disabled={busy || !current || !!blocking.length}
                         onClick={() => {
                           approval.current?.close();
                           action("finalize", true);
                         }}
                       >
-                        Approve and finalize
+                        {exceptions.length
+                          ? "Approve and finalize"
+                          : "Confirm publication"}
                       </button>
                     </div>
                   </dialog>
@@ -931,6 +982,7 @@ export default function Scheduler() {
           )}
           {reviewError && <p role="alert">{reviewError}</p>}
           <details
+            ref={checks}
             className="sc-checks no-print"
             key={preview ? "preview" : "draft"}
           >
@@ -957,6 +1009,17 @@ export default function Scheduler() {
                 manually.
               </p>
             )}
+            {current && (
+              <p>
+                {blocking.length
+                  ? "Resolve the items below before publishing."
+                  : final
+                    ? "Published copy"
+                    : exceptions.length
+                      ? "All blockers resolved. Confirm exceptions when finalizing."
+                      : "Ready to finalize. Review any advisories first."}
+              </p>
+            )}
             {[...blocking, ...exceptions, ...warnings].map((i, k) => (
               <div
                 className={
@@ -964,6 +1027,16 @@ export default function Scheduler() {
                 }
                 key={k}
               >
+                {i.blocking && !i.overrideKey && <b>Required · </b>}
+                {!i.blocking && !i.overrideKey && <b>Advisory · </b>}
+                {!preview && !final && !!i.missing && (
+                  <button onClick={() => jump(i, "find")}>Find crew</button>
+                )}
+                {!preview && !final && !!i.hoursDelta && (
+                  <button onClick={() => jump(i, "hours")}>
+                    Review target
+                  </button>
+                )}
                 {i.overrideKey && (
                   <b>{final ? "Accepted" : "Needs approval"} · </b>
                 )}
