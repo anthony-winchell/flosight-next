@@ -115,3 +115,26 @@ text entry, previews and open dialogs. Wait for Saved before leaving. An API
 error turns it off. Undo and redo stay in memory through saves until reload,
 navigation, reopening or publication. A version conflict requires manual
 reconciliation before reloading. Recheck adjacent weeks after corrections.
+
+### Practice, guided review and the offline demo
+
+Use Practice schedule from Weeks to try the active roster and locations in a
+blank week. The practice board works with the current directory and has no
+prior publication. Start tour walks through the editor. Practice cannot save
+or publish. Changes disappear on exit. In an actual draft, Schedule tools
+contains generation, reload, comparison and templates. Review blockers opens
+the check list. Review target opens the employee's weekly override.
+
+To build the self-contained demo with fictional records, check out the
+companion scheduling branch in both repositories. With frontend dependencies,
+Go 1.25+ and Chrome available, run from the frontend root
+
+```sh
+npm install --no-save --package-lock=false esbuild@0.28.2 playwright
+node scripts/scheduling-demo/build.mjs ../flosight-go /tmp/scheduling-demo.html
+node scripts/scheduling-demo/test.mjs /tmp/scheduling-demo.html
+```
+
+The offline adapter keeps all edits in memory, including directory ordering,
+eligibility, draft versions and published copies. Refresh resets the demo.
+It does not contact the live API. Use fictional data only.
